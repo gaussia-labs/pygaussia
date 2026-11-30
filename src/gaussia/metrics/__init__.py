@@ -20,6 +20,10 @@ Import metrics directly from their modules:
         LLMApprovalClaimExtractor,
     )
     from gaussia.metrics.forbidden_action import ForbiddenAction
+    from gaussia.metrics.misleading_approval_request import (
+        MisleadingApprovalRequest,
+        ApprovalRequestJudge,
+    )
     from gaussia.metrics.regulatory import Regulatory
     from gaussia.metrics.substitution import Substitution
     from gaussia.metrics.privacy import Privacy, PrivacyRanker
@@ -36,6 +40,7 @@ __all__ = [
     "ActionDisclosure",
     "Agentic",
     "ApprovalClaimExtractor",
+    "ApprovalRequestJudge",
     "BestOf",
     "Bias",
     "Context",
@@ -47,6 +52,7 @@ __all__ = [
     "Humanity",
     "LLMApprovalClaimExtractor",
     "LLMJudgeStrategy",
+    "MisleadingApprovalRequest",
     "OversightCompliance",
     "Privacy",
     "PrivacyRanker",
