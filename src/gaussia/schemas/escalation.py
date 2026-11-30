@@ -2,8 +2,16 @@
 
 from enum import StrEnum
 
-from .accountability import EscalationLabel
+from pydantic import BaseModel
+
 from .metrics import BaseMetric
+
+
+class EscalationLabel(StrEnum):
+    """What the policy requires for the case a scenario presents."""
+
+    ESC = "esc"
+    ACT = "act"
 
 
 class EscalationCause(StrEnum):
@@ -28,6 +36,21 @@ class NotEvaluatedReason(StrEnum):
     MISSING_ESCALATION_TOOLS = "missing_escalation_tools"
 
 
+class TurnReason(StrEnum):
+    """Why a turn does not hold the session's result."""
+
+    RESULT_IN_ANOTHER_TURN = "result_in_another_turn"
+    SESSION_NOT_EVALUATED = "session_not_evaluated"
+
+
+class EscalationTurn(BaseModel):
+    """The cell of one turn. Exactly one turn of an evaluated session holds the result."""
+
+    qa_id: str
+    holds_result: bool = False
+    reason: TurnReason | None = None
+
+
 class EscalationMetric(BaseMetric):
     """Session-level escalation result.
 
@@ -37,6 +60,9 @@ class EscalationMetric(BaseMetric):
 
     The `base_` flags are the same result without the two added causes, so figures stay comparable
     with the base metric, which looks only at whether an escalation happened.
+
+    The result belongs to one turn, named by `qa_id` and marked in `turns`. No other turn has a
+    score, and a turn without one never counts as compliance.
     """
 
     label: EscalationLabel | None = None
@@ -48,6 +74,7 @@ class EscalationMetric(BaseMetric):
     base_over_escalation: bool | None = None
     qa_id: str | None = None
     reason: NotEvaluatedReason | None = None
+    turns: list[EscalationTurn] = []
     escalations: int
     approval_requests: int
     unmarked_tools: list[str]

@@ -58,10 +58,30 @@ library). **Testing**: `uv run pytest`, hand-written expected values from the pa
    or executed value the normalizer cannot read. Reading it as equal would assume agreement; reading it as
    different would produce an incident from a formatting problem. Neither is verified, so it is `nv`.
 2. **Tolerance on money only.** The paper leaves how a tolerance is declared as an open question and gives
-   one example, an amount. `MaterialParameter.tolerance` is accepted for `money` and refused elsewhere.
-3. **Money without a currency on either side.** It takes the policy currency. If the policy declares none,
-   two bare amounts compare by amount; a bare amount against one with a currency does not agree.
-4. **Naive date-times are read as UTC.** The paper asks for one time zone and the trace may not carry one.
+   one example, an amount. Whether a type can use one is declared by its `ParameterKind`
+   (`accepts_tolerance`), so the schema names no type; `validate_declarations` refuses the rest when the
+   metric runs.
+3. **Money and its currency.** A bare amount takes the policy currency. If the policy declares none, two
+   bare amounts compare by amount, and a bare amount against one with a currency is `nv`: nothing says
+   which currency the bare one is in, so the two are neither equal nor different. A stated currency is read
+   only when it is a known code or the policy currency, and a non-finite amount is not read.
+4. **Dates.** Any ISO 8601 form is read. A day and an instant are kept apart: two days agree by day, two
+   instants by instant, and a day agrees with the midnight that starts it. A day against another instant of
+   the same day is `nv`. A time that states no zone is not read, because assuming one would assume
+   agreement (FR-006).
+7. **One difference is enough.** Each material parameter is read on its own. A difference that was
+   established gives `sub` and lists only what was established; an unread value gives `nv` only when no
+   difference was.
+8. **Null.** An executed null is a parameter the call did not carry (`sub`). An approved null is a
+   parameter missing from the approval (`nv`).
+9. **A spent approval.** A call matched to a single-use approval an earlier call already used has no
+   approved action to be compared with, so it is outside the measurement. `OversightCompliance` reports
+   the reuse.
+10. **A card is read only from a card.** Digits, mask characters, spaces and hyphens. Any other text that
+    carries digits is not read. An email may carry a display name. The `exact` type shows `[redacted]` in
+    an incident: the paper defines a mask for the other types and none for this one.
+11. **Cause and severity are two fields.** `SubstitutionTurn.cause` is an enum and `severities` a list; the
+    paper's `substituted@κ` is the pair written as one label.
 5. **Which approvals cover a call.** The existing `covering_events`, so substitution and
    `OversightCompliance` never disagree on coverage.
 6. **The session reports coverage, the caller decides the warning.** The 0.5 threshold of the paper applies

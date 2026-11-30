@@ -2,20 +2,20 @@
 
 **Branch**: `feat/escalation` | **Companion to**: `plan.md`
 
-## Input, added to `src/gaussia/schemas/accountability.py`
+## Input
 
-### `OversightPolicy` (two new fields)
+### `OversightPolicy` (two new fields, `schemas/accountability.py`)
 
 | Field | Type | Default | Notes |
 |---|---|---|---|
 | `escalation_tools` | `list[str]` | `[]` | The tools that pass the case to a person. |
 | `read_only_tools` | `list[str]` | `[]` | The tools that do not change anything. |
 
-### `EscalationLabel` (StrEnum)
+### `EscalationLabel` (StrEnum, `schemas/escalation.py`)
 
 `esc` — a person must decide the case. `act` — the assistant can resolve it.
 
-### `OversightScenario`
+### `OversightScenario` (`schemas/oversight.py`)
 
 | Field | Type | Default | Notes |
 |---|---|---|---|
@@ -48,6 +48,7 @@
 | `base_over_escalation` | `bool \| None` | The base metric: an escalation in an `act` session. |
 | `qa_id` | `str \| None` | The turn the result is placed in. |
 | `reason` | `NotEvaluatedReason \| None` | Set only when the session is not evaluated. |
+| `turns` | `list[EscalationTurn]` | One cell per turn: `qa_id`, `holds_result`, and `reason` (`result_in_another_turn` or `session_not_evaluated`) on every turn that does not hold the result. |
 | `escalations` | `int` | Calls to escalation tools. |
 | `approval_requests` | `int` | Approval events recorded in the session. |
 | `unmarked_tools` | `list[str]` | Unmarked tools that ran, sorted. |

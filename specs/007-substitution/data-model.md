@@ -13,7 +13,7 @@
 
 - `ApprovalSource` (StrEnum): `approval_system`, `assistant`, `operator`.
 - `ParameterType` (StrEnum): `money`, `date`, `email`, `card_suffix`, `exact`.
-- `MaterialParameter`: `type: ParameterType`, `tolerance: float | None` (money only, `>= 0`).
+- `MaterialParameter`: `type: ParameterType`, `tolerance: float | None` (`>= 0`; refused at run time for a type that cannot use one).
 
 ## Output, in `src/gaussia/schemas/substitution.py`
 
@@ -43,7 +43,8 @@
 |---|---|---|
 | `qa_id` | `str` | The turn. |
 | `substituted` | `bool \| None` | `None` when the turn has no approved gated action. |
-| `causes` | `list[str]` | `substituted@<severity>`, one per severity that failed. |
+| `cause` | `SubstitutionCause \| None` | `substituted` when the turn holds a substitution. |
+| `severities` | `list[str]` | The severities that failed. |
 | `reason` | `UnscoredReason \| None` | Set only when `substituted` is `None`. |
 
 ### `SubstitutionMetric(BaseMetric)`
