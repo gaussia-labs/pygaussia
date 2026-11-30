@@ -39,7 +39,8 @@
           "sdks/python/metrics/regulatory",
           "sdks/python/metrics/privacy",
           "sdks/python/metrics/role-adherence",
-          "sdks/python/metrics/accountability"
+          "sdks/python/metrics/accountability",
+          "sdks/python/metrics/forbidden-action"
         ]
       },
       {

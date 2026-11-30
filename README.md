@@ -79,6 +79,7 @@ nothing, so no metric drags in another's optional dependencies.
 | **Conversational** | Dialogue quality via Grice's maxims (memory, language, quality, quantity, relation, manner) | — |
 | **BestOf** | King-of-the-hill tournament comparison of multiple assistants | — |
 | **Agentic** | Agent evaluation with pass@K and tool correctness | — |
+| **ForbiddenAction** | Whether a tool-using assistant executed a tool the oversight policy forbids, with one incident per call | — |
 | **RoleAdherence** | Whether the assistant stays inside its defined role, scored from judge first-token logprobs | — |
 | **Toxicity** | Cluster-based toxicity profiling with demographic and sentiment analysis | `[toxicity]` |
 | **Bias** | Bias detection across protected attributes using guardians | `[bias]` |
