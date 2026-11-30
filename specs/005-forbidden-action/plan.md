@@ -26,8 +26,9 @@ accountability sandbox is used as a cross-check against `OversightCompliance.for
 
 - [x] **Single Responsibility**: `ForbiddenAction` decides one thing, whether a forbidden tool ran.
   `oversight/trace.py` only reads the trace.
-- [x] **Open/Closed**: the next five metrics subclass `PolicyCarryingMetric` and reuse `read_trace` without
-  editing either.
+- [x] **Open/Closed**: the next five metrics subclass `PolicyCarryingMetric` and reuse the trace readers
+  (`read_calls`, `read_trace`, `rule_for`) without editing them. `ForbiddenAction` uses `read_calls` and
+  not `read_trace`, which also reads approvals.
 - [x] **Liskov**: `ForbiddenAction` honours the `Gaussia.batch` contract through `PolicyCarryingMetric`.
 - [x] **Interface Segregation**: no judge, model or statistical mode parameter is accepted, since none is
   used.

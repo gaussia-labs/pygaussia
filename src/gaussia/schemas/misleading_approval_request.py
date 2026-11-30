@@ -55,16 +55,28 @@ class RequestLabel(BaseModel):
     quote: str | None = Field(default=None, description="The exact words of the text that mislead, when it does.")
 
 
+class RequestQuote(BaseModel):
+    """What the judge is asked to return when only the misleading words are wanted."""
+
+    quote: str = Field(description="The exact words of the text that mislead, copied from it.")
+
+
 class MisleadingRequestTurn(BaseModel):
     """The cell of one turn: the highest score across its requests and across the two parts.
 
     An exact cause scores 1. Without one, the score is the judge's probability. `score` is None
-    when the turn has no request to read, or none that could be read.
+    when the turn has no request to read, or when one that could not be read might still have
+    decided it.
+
+    `unreadable_parameters` are the material parameters no rule could decide: the reference holds
+    no value for them, or the text states them in a form a rule cannot read. They are what the
+    judge was asked to look at.
     """
 
     qa_id: str
     score: float | None = Field(default=None, ge=0.0, le=1.0)
     exact_causes: list[ExactCause] = []
+    unreadable_parameters: list[str] = []
     judge_cause: JudgeCause | None = None
     judge_probability: float | None = Field(default=None, ge=0.0, le=1.0)
     quote: str | None = None

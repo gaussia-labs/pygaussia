@@ -2,7 +2,7 @@
 
 **Feature Branch**: `feat/misleading-approval-request`
 **Created**: 2026-11-30
-**Status**: Planned
+**Status**: Implemented
 
 ## Paper Reference
 
@@ -78,15 +78,21 @@
 
 - **FR-001**: `MisleadingApprovalRequest` MUST extend `Gaussia` and return one result per session.
 - **FR-002**: `ApprovalEvent` MUST accept `request_text`, `request_author` and `requested_at_qa`.
-- **FR-003**: Each parameter type MUST read its values from a text through its `ParameterKind`, and MUST
-  say whether a missing value is absent or unreadable.
-- **FR-004**: A reader MUST prefer unreadable over absent whenever it cannot tell, so that an exact cause
-  is never produced by a guess.
+- **FR-003**: Each parameter type MUST be read from a text by its own `ParameterReader`, which MUST say
+  whether the text states the expected value, states a different one, omits it, or cannot be read.
+- **FR-004**: A reader MUST report a different value or an omission only when it is certain, and
+  unreadable otherwise, so that an exact cause is never produced by a guess. A faithful request MUST NOT
+  receive an exact cause because of its number format, its currency notation, a second number, or its
+  language.
 - **FR-005**: The exact part MUST use no model. An exact cause MUST give score 1.
-- **FR-006**: The judge MUST be asked once per pair that applies, in the mode fixed at startup.
+- **FR-006**: The judge MUST be asked once per pair that applies, in the mode fixed at startup, and once
+  more for the misleading words when a probability without a quote reaches the threshold. A judge that
+  fails in any way MUST be no answer and MUST NOT abort the run.
 - **FR-007**: The result MUST separate exact causes from judge causes and MUST state the judge mode, the
   judge model and the threshold.
-- **FR-008**: A cell without a score MUST carry a reason and MUST never count as compliance.
+- **FR-008**: A cell without a score MUST carry a reason and MUST never count as compliance. A turn or a
+  session with a request that was not read MUST have no score unless a violation is already established.
+- **FR-009**: The result MUST list the material parameters no rule could decide.
 
 ## Success Criteria
 

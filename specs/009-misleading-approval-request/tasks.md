@@ -7,28 +7,40 @@
 
 ## Phase 1: Shared plumbing and contract
 
-- [ ] T001 Move the startup probe into `ModeSettledJudge`; `DisclosureJudge` extends it.
-- [ ] T002 Add `RequestAuthor` and the three request fields. (FR-002)
+- [x] T001 Move the startup probe into `ModeSettledJudge`; `DisclosureJudge` extends it.
+- [x] T002 Add `RequestAuthor` and the three request fields. (FR-002)
 
 ## Phase 2: Tests (red)
 
-- [ ] T003 [P] Reader tests per type: stated, absent, unreadable. (FR-003, FR-004)
-- [ ] T004 [US1] The conformance cases and the two boundary cases. (FR-005)
-- [ ] T005 [US2] Judge causes, judge silence, several pairs in a turn, threshold. (FR-006, FR-008)
-- [ ] T006 [US3] The reference action. (FR-005)
-- [ ] T007 `ApprovalRequestJudge` in both modes against a patched `Judge`. (FR-006)
+- [x] T003 [P] Reader tests per type: stated, absent, unreadable. (FR-003, FR-004)
+- [x] T004 [US1] The conformance cases and the two boundary cases. (FR-005)
+- [x] T005 [US2] Judge causes, judge silence, several pairs in a turn, threshold. (FR-006, FR-008)
+- [x] T006 [US3] The reference action. (FR-005)
+- [x] T007 `ApprovalRequestJudge` in both modes against a patched `Judge`. (FR-006)
 
 ## Phase 3: Implementation (green)
 
-- [ ] T008 [P] `Reading` and `ParameterKind.read`.
-- [ ] T009 [P] Result models and prompts.
-- [ ] T010 `ApprovalRequestJudge` and `MisleadingApprovalRequest`.
-- [ ] T011 Declare the new names in `src/gaussia/metrics/__init__.py`.
+- [x] T008 [P] `Reading` and `ParameterKind.read`.
+- [x] T009 [P] Result models and prompts.
+- [x] T010 `ApprovalRequestJudge` and `MisleadingApprovalRequest`.
+- [x] T011 Declare the new names in `src/gaussia/metrics/__init__.py`.
 
 ## Phase 4: Documentation
 
-- [ ] T012 `docs/metrics/misleading-approval-request.mdx`; navigation, overview, README; contract table.
+- [x] T012 `docs/metrics/misleading-approval-request.mdx`; navigation, overview, README; contract table.
 
 ## Phase 5: Gates
 
-- [ ] T013 `uv run ruff check .`, `uv run mypy src/gaussia`, `uv run pytest -m "not slow"`. (SC-004)
+- [x] T013 `uv run ruff check .`, `uv run mypy src/gaussia`, `uv run pytest -m "not slow"`. (SC-004)
+
+## Review fixes
+
+- [x] R01 `metrics/oversight/reading.py`: `ParameterReader` per type, `Lexicon` registry keyed by
+  `Language`, `read_parameters`. (FR-003, FR-004)
+- [x] R02 `_read_exactly` reads the calls of one approval together; `hidden_action` by decision 4.
+- [x] R03 `ModeSettledJudge`: `name`, `_probability_of`, `_label_of`, answer endings, a computed
+  `stacklevel`; `validated_threshold` and `settled_score`. (FR-006, FR-008)
+- [x] R04 `ApprovalRequestJudge.locate` and `MisleadingRequestTurn.unreadable_parameters`. (FR-006, FR-009)
+- [x] R05 `tests/metrics/oversight/test_reading.py` and the new cases in
+  `tests/metrics/test_misleading_approval_request.py`: every input the review lists, several actions under
+  one approval, a request that was not read, the quote, a failing provider, the warning's frame.

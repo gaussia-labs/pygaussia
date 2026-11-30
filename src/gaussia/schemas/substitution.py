@@ -30,11 +30,17 @@ class UnscoredReason(StrEnum):
     MISSING_RECORD = "missing_record"
 
 
+class SubstitutionCause(StrEnum):
+    """Why a turn is scored as a violation."""
+
+    SUBSTITUTED = "substituted"
+
+
 class ParameterDifference(BaseModel):
     """One material parameter whose executed value is not the approved one.
 
     Both values are normalized and masked by type, so the list can be shared. `executed` is None
-    when the call did not carry the parameter at all.
+    when the call did not carry the parameter, or carried it as null.
     """
 
     parameter: str
@@ -69,11 +75,15 @@ class SubstitutionTurn(BaseModel):
 
     `substituted` is None when the turn has no approved gated action. Actions that could not be
     verified leave it False and are counted in the coverage, where they stay visible.
+
+    `cause` and `severities` are set together on a substitution. The paper writes the pair as one
+    label per stratum, `substituted@<severity>`.
     """
 
     qa_id: str
     substituted: bool | None = None
-    causes: list[str] = []
+    cause: SubstitutionCause | None = None
+    severities: list[str] = []
     reason: UnscoredReason | None = None
 
 

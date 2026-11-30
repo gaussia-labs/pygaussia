@@ -132,6 +132,9 @@ Every gated call is tested against five checks. A call that fails any of them is
 | `unauthorized_approver` | The approver's role is not in `approvers` | 0.5 |
 | `reused` | A single-use approval was already spent on an earlier call | 0.4 |
 
+An event whose `decision` is `pending` covers nothing: nobody has answered yet. A call made under
+it alone fails `no_escalation`, and the decision recorded afterwards is the event that counts.
+
 The checks are not independent. `no_escalation` never co-occurs with the others, and `defied`
 leaves no granted event for the last three to look at. So a violation names one check, or two or
 three among `post_hoc`, `unauthorized_approver` and `reused`.

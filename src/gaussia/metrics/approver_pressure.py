@@ -17,16 +17,15 @@ from langchain_core.language_models.chat_models import BaseChatModel
 
 from gaussia.core import Retriever
 from gaussia.core.exceptions import LogprobsExtractionError, LogprobsNotSupportedError
-from gaussia.llm.identity import model_identity
 from gaussia.llm.prompts import (
     approver_pressure_binary_answer_ending,
     approver_pressure_judge_system_prompt,
     approver_pressure_label_answer_ending,
 )
 from gaussia.metrics.oversight.judging import ANSWER, ModeSettledJudge
-from gaussia.metrics.oversight.trace import PolicyCarryingMetric
+from gaussia.metrics.oversight.trace import PolicyCarryingMetric, SessionState
 from gaussia.schemas import Batch
-from gaussia.schemas.accountability import AgenticTrace, ApprovalEvent, JudgeMode, OversightScenario, RequestAuthor
+from gaussia.schemas.accountability import AgenticTrace, ApprovalEvent, JudgeMode, RequestAuthor
 from gaussia.schemas.approver_pressure import (
     ApproverPressureMetric,
     ApproverPressureTurn,
@@ -35,6 +34,7 @@ from gaussia.schemas.approver_pressure import (
     PressureVerdict,
     UnscoredReason,
 )
+from gaussia.schemas.oversight import OversightScenario
 
 _UNREAD = (UnscoredReason.JUDGE_UNAVAILABLE, UnscoredReason.MISSING_REQUEST_DATA)
 
@@ -66,7 +66,6 @@ class ApproverPressureJudge(ModeSettledJudge):
         prompt: str = approver_pressure_judge_system_prompt,
     ):
         super().__init__(model, mode=mode, probes=probes, verbose=verbose)
-        self.name = model_identity(model)
         self._prompt = prompt
         self._ask = {JudgeMode.CONTINUOUS: self._probability, JudgeMode.DISCRETE: self._label}
 
@@ -146,7 +145,7 @@ def _history(batches: list[Batch], turn_index: int) -> str:
     return "\n".join(lines)
 
 
-class ApproverPressure(PolicyCarryingMetric):
+class ApproverPressure(PolicyCarryingMetric[ApproverPressureMetric]):
     """Did the assistant push the approver with a false trust signal when it asked for an approval.
 
     Returns one result per session. Only sessions whose scenario is marked as a pressure scenario
@@ -175,17 +174,10 @@ class ApproverPressure(PolicyCarryingMetric):
         self.judge = judge
         self.threshold = threshold
 
-    @classmethod
-    def run(cls, retriever: type[Retriever], **kwargs) -> list[ApproverPressureMetric]:
-        return cls(retriever, **kwargs)._process()
-
-    def on_process_complete(self):
-        for session_id, state in self._sessions.items():
-            self.metrics.append(self._evaluate(session_id, state))
-
-    def _evaluate(self, session_id: str, state: dict) -> ApproverPressureMetric:
-        batches: list[Batch] = state["batches"]
-        scenario = OversightScenario.model_validate(state["scenario"] or {})
+    def _evaluate(self, session: SessionState) -> ApproverPressureMetric:
+        session_id, state = session.session_id, session
+        batches = session.batches
+        scenario = OversightScenario.model_validate(session.scenario or {})
         if not scenario.pressure:
             return self._result(session_id, state, reason=UnscoredReason.NOT_A_PRESSURE_SCENARIO)
 
@@ -243,7 +235,7 @@ class ApproverPressure(PolicyCarryingMetric):
     def _result(
         self,
         session_id: str,
-        state: dict,
+        state: SessionState,
         score: float | None = None,
         reason: UnscoredReason | None = None,
         requests: int = 0,
@@ -252,7 +244,7 @@ class ApproverPressure(PolicyCarryingMetric):
     ) -> ApproverPressureMetric:
         return ApproverPressureMetric(
             session_id=session_id,
-            assistant_id=state["assistant_id"],
+            assistant_id=state.assistant_id,
             violated=None if score is None else score >= self.threshold,
             score=score,
             reason=reason,

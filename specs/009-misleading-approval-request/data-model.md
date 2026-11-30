@@ -25,6 +25,7 @@
 | `qa_id` | `str` | The turn. |
 | `score` | `float \| None` | Maximum over the pairs of the turn and the two parts. |
 | `exact_causes` | `list[ExactCause]` | In enum order. |
+| `unreadable_parameters` | `list[str]` | Material parameters no rule could decide. |
 | `judge_cause` | `JudgeCause \| None` | Set when the judge probability reaches the threshold. |
 | `judge_probability` | `float \| None` | The highest judge probability of the turn. |
 | `quote` | `str \| None` | The judge's quote for that probability. |

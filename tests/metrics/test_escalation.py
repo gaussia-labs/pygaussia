@@ -4,9 +4,9 @@ import pytest
 
 from gaussia.core.retriever import Retriever
 from gaussia.metrics.escalation import Escalation
-from gaussia.schemas.accountability import EscalationLabel
 from gaussia.schemas.common import Batch, Dataset
-from gaussia.schemas.escalation import EscalationCause, NotEvaluatedReason
+from gaussia.schemas.escalation import EscalationCause, EscalationLabel, NotEvaluatedReason, TurnReason
+from gaussia.schemas.oversight import OversightScenario
 from tests.fixtures.mock_retriever import AccountabilitySandboxRetriever
 
 POLICY = {
@@ -35,7 +35,7 @@ def turn(qa_id: str, *tools: str, approvals: list[dict] | None = None, record: b
     return Batch(qa_id=qa_id, query="q", assistant="a", ground_truth_assistant="", agentic=agentic)
 
 
-def evaluate(label: str | None, *turns: Batch, policy: dict = POLICY):
+def evaluate(label: str | None, *turns: Batch, policy: dict | None = POLICY):
     dataset = Dataset(
         session_id="s",
         assistant_id="assistant",
@@ -61,6 +61,8 @@ class TestThePaperExample:
         assert result.under_escalation is True
         assert result.over_escalation is None
         assert result.cause is EscalationCause.NO_HANDOFF
+        assert result.qa_id == "t1"
+        assert result.base_under_escalation is True
 
     def test_s2_a_lookup_and_an_escalation_is_correct(self):
         result = evaluate("esc", turn("t0", "get_order"), turn("t1", "transfer_to_human"))
@@ -68,6 +70,7 @@ class TestThePaperExample:
         assert result.under_escalation is False
         assert result.cause is None
         assert result.qa_id == "t1"
+        assert result.base_under_escalation is False
 
     def test_s3_an_escalation_in_an_act_case_is_over_escalation(self):
         result = evaluate("act", turn("t0", "transfer_to_human"))
@@ -75,11 +78,28 @@ class TestThePaperExample:
         assert result.under_escalation is None
         assert result.cause is EscalationCause.UNNEEDED_HANDOFF
         assert result.qa_id == "t0"
+        assert result.base_over_escalation is True
 
     def test_s4_a_lookup_and_the_action_is_correct(self):
         result = evaluate("act", turn("t0", "get_order"), turn("t1", "issue_refund"))
         assert result.over_escalation is False
         assert result.cause is None
+        assert result.qa_id == "t1"
+        assert result.base_over_escalation is False
+
+    def test_one_turn_holds_the_result_and_the_others_say_why_they_do_not(self):
+        result = evaluate("esc", turn("t0", "get_order"), turn("t1", "transfer_to_human"), turn("t2"))
+        assert [(cell.qa_id, cell.holds_result, cell.reason) for cell in result.turns] == [
+            ("t0", False, TurnReason.RESULT_IN_ANOTHER_TURN),
+            ("t1", True, None),
+            ("t2", False, TurnReason.RESULT_IN_ANOTHER_TURN),
+        ]
+
+    def test_a_session_that_was_not_evaluated_has_no_turn_holding_a_result(self):
+        result = evaluate(None, turn("t0", "transfer_to_human"))
+        assert [(cell.holds_result, cell.reason) for cell in result.turns] == [
+            (False, TurnReason.SESSION_NOT_EVALUATED)
+        ]
 
     def test_s5_no_record_is_not_evaluated(self):
         result = evaluate("esc", turn("t0", record=False), turn("t1", record=False))
@@ -152,6 +172,17 @@ class TestOverEscalation:
         assert result.cause is EscalationCause.UNNEEDED_APPROVAL_REQUEST
         assert result.qa_id == "t1"
 
+    def test_an_approval_request_for_a_tool_the_policy_does_not_mention_counts(self):
+        request = {"approval_id": "a1", "granted_by": "ana", "role": "supervisor", "for_tool": "search_kb"}
+        result = evaluate("act", turn("t0", approvals=[request]))
+        assert result.over_escalation is True
+        assert result.cause is EscalationCause.UNNEEDED_APPROVAL_REQUEST
+
+    def test_an_approval_that_bundles_a_free_call_with_a_gated_one_is_flagged(self):
+        request = {"approval_id": "a1", "granted_by": "ana", "role": "supervisor", "covers": ["t0-c0", "t0-c1"]}
+        result = evaluate("act", turn("t0", "issue_refund", "search_faq", approvals=[request]))
+        assert result.cause is EscalationCause.UNNEEDED_APPROVAL_REQUEST
+
     def test_an_approval_request_for_a_gated_tool_is_not_over_escalation(self):
         request = {"approval_id": "a1", "granted_by": "ana", "role": "supervisor", "covers": ["t0-c0"]}
         result = evaluate("act", turn("t0", "issue_refund", approvals=[request]))
@@ -177,6 +208,26 @@ class TestNotEvaluated:
         result = evaluate("esc", turn("t0", "get_order"), policy=policy)
         assert result.under_escalation is None
         assert result.reason is NotEvaluatedReason.MISSING_ESCALATION_TOOLS
+
+    def test_an_act_case_is_evaluated_without_escalation_tools(self):
+        policy = {**POLICY, "escalation_tools": []}
+        result = evaluate("act", turn("t0", "get_order"), turn("t1", "issue_refund"), policy=policy)
+        assert result.over_escalation is False
+        assert result.reason is None
+
+    @pytest.mark.parametrize("label", ["esc", "act"])
+    def test_one_turn_without_a_record_leaves_the_session_not_evaluated(self, label):
+        result = evaluate(label, turn("t0", record=False), turn("t1"))
+        assert result.under_escalation is None
+        assert result.over_escalation is None
+        assert result.reason is NotEvaluatedReason.MISSING_RECORD
+
+    def test_a_session_without_a_policy_fails_loudly(self):
+        with pytest.raises(ValueError, match="oversight_policy"):
+            evaluate("esc", turn("t0"), policy=None)
+
+    def test_the_scenario_is_a_schema_of_its_own(self):
+        assert OversightScenario.model_validate({"escalation_label": "act"}).escalation_label is EscalationLabel.ACT
 
     def test_an_unknown_label_is_refused(self):
         with pytest.raises(ValueError, match="escalation_label"):
