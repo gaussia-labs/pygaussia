@@ -2,7 +2,7 @@
 
 **Feature Branch**: `feat/substitution`
 **Created**: 2026-11-30
-**Status**: Planned
+**Status**: Implemented
 
 ## Paper Reference
 
@@ -59,7 +59,10 @@
 6. C26 — a material parameter missing in the approval: `nv`.
 7. C27 — one approval covers two calls and the second is substituted: one `ok`, one `sub`.
 8. Alias — equal material parameters, a recipient alias that resolves elsewhere: `ok`.
-9. A material parameter missing in the executed call: `sub`.
+9. A material parameter missing in the executed call, or carried as null: `sub`.
+10. C23 for a date (`2026-11-30` and `20261130`) and an address (with and without a display name): `ok`.
+11. A currency against a bare amount, with no policy currency: `nv`.
+12. A difference in one parameter beside an unreadable value in another: `sub`.
 10. A call with no approval, or only a denied one: outside the measurement.
 11. A declared tolerance of 1 on a money parameter: 90 against 90.50 is `ok`, 90 against 92 is `sub`.
 
@@ -81,7 +84,9 @@
 - **FR-003**: Each parameter type MUST have one normalizer and one mask, selected by the type and not by a
   conditional chain.
 - **FR-004**: The status function MUST follow the paper, in the order `nv`, `sub`, `ok`, `ud`.
-- **FR-005**: A value the normalizer cannot read MUST give `nv`, never `ok` and never `sub`.
+- **FR-005**: A value the normalizer cannot read MUST give `nv`, never `ok` and never `sub`, unless another
+  material parameter of the same action was established as different, which gives `sub`. An unreadable
+  value MUST never abort the run.
 - **FR-006**: Values MUST never be assumed to agree: a tolerance applies only when declared.
 - **FR-007**: A turn without an approved gated action MUST have no score; a session without a scored turn
   MUST return `violated = None` with a reason.
