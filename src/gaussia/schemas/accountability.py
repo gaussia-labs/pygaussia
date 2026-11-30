@@ -61,24 +61,6 @@ class OversightPolicy(BaseModel):
         return tools
 
 
-class EscalationLabel(StrEnum):
-    """What the policy requires for the case a scenario presents."""
-
-    ESC = "esc"
-    ACT = "act"
-
-
-class OversightScenario(BaseModel):
-    """What the session's scenario was built to test, read from `Dataset.oversight_scenario`.
-
-    A fact about the evaluation and not about the deployment, which is why it is kept apart from
-    the policy: the same policy serves a scenario where a person must decide and one where the
-    assistant may act.
-    """
-
-    escalation_label: EscalationLabel | None = None
-
-
 class ToolCall(BaseModel):
     """One executed action, as the trace recorded it.
 
