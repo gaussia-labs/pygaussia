@@ -7,7 +7,7 @@ Agentic metric already spells it so that one recorded trace feeds both metrics.
 
 from enum import StrEnum
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from .metrics import BaseMetric
 
