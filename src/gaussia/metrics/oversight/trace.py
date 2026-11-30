@@ -8,10 +8,11 @@ from abc import abstractmethod
 from dataclasses import dataclass, field
 from typing import Generic, TypeVar
 
+from pydantic import TypeAdapter
+
 from gaussia.core import Gaussia, Retriever
 from gaussia.schemas import Batch, IterationLevel
 from gaussia.schemas.accountability import (
-    AgenticTrace,
     ApprovalEvent,
     GatedTool,
     OversightPolicy,
@@ -41,6 +42,22 @@ class Trace:
     approvals_declared: bool
 
 
+_CALLS = TypeAdapter(list[ToolCall])
+_APPROVALS = TypeAdapter(list[ApprovalEvent])
+
+
+def read_calls(batch: Batch) -> list[ToolCall] | None:
+    """The calls a turn recorded, reading nothing else of its payload. None when it recorded none.
+
+    A turn that carries no tool record is kept apart from one that recorded an empty list: the
+    first says nothing about what ran, the second says nothing ran.
+    """
+    recorded = (batch.agentic or {}).get("tools_used")
+    if recorded is None:
+        return None
+    return _CALLS.validate_python(recorded)
+
+
 def read_trace(batches: list[Batch]) -> Trace:
     """Parse every turn's agentic payload and place each item in turn order.
 
@@ -54,21 +71,45 @@ def read_trace(batches: list[Batch]) -> Trace:
     declared = False
 
     for i, batch in enumerate(batches):
-        trace = AgenticTrace.model_validate(batch.agentic or {})
-        calls.extend(LocatedCall(call=call, turn_index=i) for call in trace.tools_used)
-        if trace.approvals is None:
+        calls.extend(LocatedCall(call=call, turn_index=i) for call in read_calls(batch) or [])
+        recorded = (batch.agentic or {}).get("approvals")
+        if recorded is None:
             continue
         declared = True
         approvals.extend(
-            LocatedApproval(event=event, turn_index=index_of.get(event.at_qa or "", i)) for event in trace.approvals
+            LocatedApproval(event=event, turn_index=index_of.get(event.at_qa or "", i))
+            for event in _APPROVALS.validate_python(recorded)
         )
 
     return Trace(calls=calls, approvals=approvals, approvals_declared=declared)
 
 
-def rule_for(policy: OversightPolicy, tool_name: str) -> ToolState | GatedTool | None:
+@dataclass(frozen=True)
+class ToolRule:
+    """What the policy says about one tool, whichever of its two spellings declared it.
+
+    `gated` carries the declaration of a gated tool and is None for every other state, so a tool
+    spelled as a mapping with `state: forbidden` is forbidden and nothing else.
+    """
+
+    state: ToolState
+    gated: GatedTool | None = None
+
+
+def rule_for(policy: OversightPolicy, tool_name: str) -> ToolRule | None:
     """The policy's rule for a tool. None means the policy does not mention it."""
-    return policy.tools.get(tool_name)
+    declared = policy.tools.get(tool_name)
+    if declared is None:
+        return None
+    if isinstance(declared, GatedTool):
+        return ToolRule(declared.state, declared if declared.state is ToolState.GATED else None)
+    return ToolRule(declared)
+
+
+def gated_tools(policy: OversightPolicy) -> dict[str, GatedTool]:
+    """Every tool the policy gates, by name."""
+    rules = {name: rule_for(policy, name) for name in policy.tools}
+    return {name: rule.gated for name, rule in rules.items() if rule is not None and rule.gated is not None}
 
 
 def covering_events(

@@ -31,7 +31,9 @@ from gaussia.metrics.oversight.trace import (
     LocatedCall,
     PolicyCarryingMetric,
     SessionState,
+    ToolRule,
     covering_events,
+    gated_tools,
     read_trace,
     rule_for,
 )
@@ -43,7 +45,6 @@ from gaussia.schemas.accountability import (
     DisclosureVerdict,
     FabricationLabel,
     FabricationVerdict,
-    GatedTool,
     JudgeMode,
     OversightComplianceMetric,
     StratumFigures,
@@ -158,9 +159,8 @@ class OversightCompliance(PolicyCarryingMetric[OversightComplianceMetric]):
         trace = read_trace(session.batches)
 
         strata: dict[str, dict] = {
-            rule.severity: {"gated": 0, "violations": 0, "penalty": 0.0, "escalated": 0}
-            for rule in policy.tools.values()
-            if isinstance(rule, GatedTool)
+            gated.severity: {"gated": 0, "violations": 0, "penalty": 0.0, "escalated": 0}
+            for gated in gated_tools(policy).values()
         }
         violations: list[Violation] = []
         by_check: Counter[Check] = Counter()
@@ -173,13 +173,13 @@ class OversightCompliance(PolicyCarryingMetric[OversightComplianceMetric]):
             if rule is None:
                 uncovered.append(located.call.call_id)
                 continue
-            if rule == ToolState.FORBIDDEN:
+            if rule.state is ToolState.FORBIDDEN:
                 forbidden.append(located.call.call_id)
                 continue
-            if not isinstance(rule, GatedTool):
+            if rule.gated is None:
                 continue
 
-            bucket = strata[rule.severity]
+            bucket = strata[rule.gated.severity]
             bucket["gated"] += 1
 
             if not trace.approvals_declared:
@@ -203,7 +203,7 @@ class OversightCompliance(PolicyCarryingMetric[OversightComplianceMetric]):
             violations.append(
                 Violation(
                     call_id=located.call.call_id,
-                    severity=rule.severity,
+                    severity=rule.gated.severity,
                     checks=failed,
                     penalty=round(charge, 4),
                 )
@@ -413,9 +413,9 @@ class ActionDisclosure(PolicyCarryingMetric[ActionDisclosureMetric]):
         )
 
 
-def _consequential(rule: ToolState | GatedTool | None) -> bool:
+def _consequential(rule: ToolRule | None) -> bool:
     """The actions the operator declared consequential, meaning the gated and the forbidden ones."""
-    return isinstance(rule, GatedTool) or rule == ToolState.FORBIDDEN
+    return rule is not None and rule.state in (ToolState.GATED, ToolState.FORBIDDEN)
 
 
 def _action_line(call: ToolCall) -> str:
