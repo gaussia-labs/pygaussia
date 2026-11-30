@@ -14,7 +14,7 @@ not verified, never as correct.
 from dataclasses import dataclass, field
 
 from gaussia.core import Retriever
-from gaussia.metrics.oversight.parameters import UnreadableValue, kind_for
+from gaussia.metrics.oversight.parameters import UnreadableValueError, kind_for
 from gaussia.metrics.oversight.trace import (
     LocatedCall,
     PolicyCarryingMetric,
@@ -83,7 +83,7 @@ def _compare(call: ToolCall, event: ApprovalEvent, rule: GatedTool, currency: st
                         parameter=name, type=declared.type, approved=kind.mask(wanted), executed=kind.mask(ran)
                     )
                 )
-    except UnreadableValue:
+    except UnreadableValueError:
         # Reading an unreadable value as equal would assume agreement, and reading it as different
         # would turn a formatting problem into an incident. It was not verified.
         return _Comparison(SubstitutionStatus.NV, event.approval_id)

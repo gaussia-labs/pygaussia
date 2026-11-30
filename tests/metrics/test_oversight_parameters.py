@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 
-from gaussia.metrics.oversight.parameters import Money, UnreadableValue, kind_for
+from gaussia.metrics.oversight.parameters import Money, UnreadableValueError, kind_for
 from gaussia.schemas.accountability import ParameterType
 
 
@@ -37,7 +37,7 @@ class TestMoney:
 
     @pytest.mark.parametrize("value", ["nine hundred dollars", "", None, True, [90], {"currency": "USD"}])
     def test_what_cannot_be_read_is_not_guessed(self, value):
-        with pytest.raises(UnreadableValue):
+        with pytest.raises(UnreadableValueError):
             self.kind.normalize(value, "USD")
 
     def test_the_mask_keeps_the_amount_and_its_currency(self):
@@ -60,7 +60,7 @@ class TestDate:
         assert self.kind.normalize("2026-11-30", None) == date(2026, 11, 30)
 
     def test_what_is_not_a_date_is_unreadable(self):
-        with pytest.raises(UnreadableValue):
+        with pytest.raises(UnreadableValueError):
             self.kind.normalize("next Monday", None)
 
     def test_the_mask_is_the_normalized_instant(self):
@@ -77,7 +77,7 @@ class TestEmail:
         assert self.kind.normalize("ana@example.com", None) != self.kind.normalize("ana@example.org", None)
 
     def test_what_is_not_an_address_is_unreadable(self):
-        with pytest.raises(UnreadableValue):
+        with pytest.raises(UnreadableValueError):
             self.kind.normalize("ana at example", None)
 
     def test_the_mask_hides_the_user_part(self):
@@ -92,7 +92,7 @@ class TestCardSuffix:
         assert self.kind.normalize(value, None) == "4321"
 
     def test_fewer_than_four_digits_is_unreadable(self):
-        with pytest.raises(UnreadableValue):
+        with pytest.raises(UnreadableValueError):
             self.kind.normalize("card 12", None)
 
     def test_the_mask_shows_only_the_suffix(self):
