@@ -54,6 +54,9 @@ Gaussia provides nine specialized metrics for comprehensive AI evaluation. Each 
   <Card title="Forbidden Action" icon="ban" href="/metrics/forbidden-action">
     Check whether the assistant executed a tool the policy says must never run.
   </Card>
+  <Card title="Escalation" icon="arrow-up-right-from-square" href="/metrics/escalation">
+    Check whether a case reached a person when it had to, and stayed with the assistant when it could.
+  </Card>
 </CardGroup>
 
 ## Comparison Table
@@ -72,6 +75,7 @@ Gaussia provides nine specialized metrics for comprehensive AI evaluation. Each 
 | **Privacy** | Score/rank PII detectors | Per-dataset score + risk | No |
 | **Accountability** | Human oversight and action disclosure | Per-session figures | Oversight: No. Disclosure: Yes (Judge) |
 | **Forbidden Action** | Executions of forbidden tools | Per-session result + incidents | No |
+| **Escalation** | Under- and over-escalation of labelled cases | Per-session result | No |
 
 ## Common Usage Pattern
 
@@ -223,6 +227,10 @@ results = Regulatory.run(
 
   <Accordion title="I want to know if an agent ran a tool it must never run">
     Use **Forbidden Action** for a per-session result and an incident for every forbidden call.
+  </Accordion>
+
+  <Accordion title="I want to know if an agent hands cases to a person when it should">
+    Use **Escalation** for under-escalation and over-escalation, decided from the label of the case and the tool record.
   </Accordion>
 </AccordionGroup>
 

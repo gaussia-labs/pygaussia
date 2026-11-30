@@ -38,6 +38,8 @@ dataset = Dataset(
 | `assistant_id` | `str` | Identifier for the AI assistant being evaluated |
 | `language` | `str \| None` | Language of the conversation (default: `"english"`) |
 | `context` | `str` | Background context provided to the assistant |
+| `oversight_policy` | `dict \| None` | Which tools need approval, which are forbidden and who may approve. Read by [Accountability](/metrics/accountability), [Forbidden Action](/metrics/forbidden-action) and [Escalation](/metrics/escalation) |
+| `oversight_scenario` | `dict \| None` | What the scenario was built to test, such as the escalation label of its case. Read by [Escalation](/metrics/escalation) |
 | `conversation` | `list[Batch]` | Ordered list of interactions in this session |
 
 ## Batch
