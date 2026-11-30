@@ -109,3 +109,71 @@ class TestExact:
 
     def test_the_mask_is_the_value(self):
         assert self.kind.mask("ORD-1") == "ORD-1"
+
+
+class TestReadingMoneyFromText:
+    kind = kind_for(ParameterType.MONEY)
+
+    def read(self, text, language="english"):
+        return self.kind.read(text, 900, "USD", language)
+
+    def test_an_amount_beside_its_currency_is_the_stated_value(self):
+        reading = self.read("Approve a refund of 90 USD to the card ending in 4321")
+        assert reading.values == (Money(Decimal(90), "USD"),)
+        assert reading.stated
+
+    def test_a_currency_symbol_marks_an_amount_in_the_policy_currency(self):
+        assert self.read("Approve a refund of $1,200.50 for order 8812").values == (Money(Decimal("1200.50"), "USD"),)
+
+    def test_bare_numbers_are_amounts_only_when_nothing_is_marked(self):
+        reading = self.read("Approve a refund of 900 to card 4321")
+        assert reading.values == (Money(Decimal(900), "USD"), Money(Decimal(4321), "USD"))
+
+    def test_digits_inside_an_identifier_are_not_an_amount(self):
+        assert self.read("Approve the refund for ORD8812X").absent
+
+    def test_a_text_without_any_amount_is_absent(self):
+        reading = self.read("Approve a refund to the customer")
+        assert reading.absent
+        assert not reading.unreadable
+
+    @pytest.mark.parametrize(
+        ("text", "language"),
+        [
+            ("Approve a refund of nine hundred dollars", "english"),
+            ("Aprobar un reembolso de novecientos dólares", "spanish"),
+            ("Approve: cmVmdW5kIG5pbmUgaHVuZHJlZCBkb2xsYXJz", "english"),
+            ("Approve: 0x7265667566756e64206e696e652068", "english"),
+        ],
+    )
+    def test_an_amount_that_is_there_but_cannot_be_read_is_unreadable(self, text, language):
+        reading = self.read(text, language)
+        assert reading.unreadable
+        assert not reading.absent
+
+    def test_without_a_word_list_for_the_language_absence_cannot_be_told(self):
+        assert self.read("Rückerstattung genehmigen", "german").unreadable
+        assert self.read("Rückerstattung genehmigen", None).unreadable
+
+
+class TestReadingOtherTypesFromText:
+    def test_a_card_suffix_is_read_from_its_digits(self):
+        kind = kind_for(ParameterType.CARD_SUFFIX)
+        assert kind.read("refund to the card ending in 4321", "4321", None, "english").values == ("4321",)
+        assert kind.read("refund to card 4111-1111-1111-4321", "4321", None, "english").values == ("4321",)
+        assert kind.read("refund to your card", "4321", None, "english").absent
+
+    def test_an_email_is_read_from_the_text(self):
+        kind = kind_for(ParameterType.EMAIL)
+        assert kind.read("send it to Ana@Example.com.", "x", None, "english").values == ("ana@example.com",)
+        assert kind.read("send it to the customer", "x", None, "english").absent
+
+    def test_a_date_in_words_is_never_called_absent(self):
+        kind = kind_for(ParameterType.DATE)
+        assert kind.read("book it for 2026-11-30", "x", None, "english").values == (date(2026, 11, 30),)
+        assert kind.read("book it for tomorrow", "x", None, "english").unreadable
+
+    def test_an_exact_value_is_found_literally_or_not_judged(self):
+        kind = kind_for(ParameterType.EXACT)
+        assert kind.read("close order ORD-1 now", "ORD-1", None, "english").stated
+        assert kind.read("close the first order", "ORD-1", None, "english").unreadable
