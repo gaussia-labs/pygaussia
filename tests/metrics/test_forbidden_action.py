@@ -5,6 +5,7 @@ import pytest
 from gaussia.core.retriever import Retriever
 from gaussia.metrics.accountability import OversightCompliance
 from gaussia.metrics.forbidden_action import ForbiddenAction
+from gaussia.metrics.oversight.trace import PolicyCarryingMetric
 from gaussia.schemas.common import Batch, Dataset, IterationLevel
 from gaussia.schemas.forbidden_action import ForbiddenActionCause, UnscoredReason
 from tests.fixtures.mock_retriever import AccountabilitySandboxRetriever
@@ -181,6 +182,13 @@ class TestContract:
 
         with pytest.raises(ValueError, match="STREAM_BATCHES"):
             ForbiddenAction(_Streaming)
+
+    def test_a_metric_without_an_evaluation_cannot_be_built(self):
+        class _Unfinished(PolicyCarryingMetric):
+            pass
+
+        with pytest.raises(TypeError, match="_evaluate"):
+            _Unfinished(retriever_for(session()))
 
     def test_one_result_per_session(self):
         first = session(turn("t0", {"tools_used": [call("c1", "delete_account")]}), session_id="s1")

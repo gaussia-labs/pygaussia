@@ -4,7 +4,9 @@ Shared by every metric that reads the oversight data contract: the declared poli
 and the tool calls and approval events each turn recorded.
 """
 
-from dataclasses import dataclass
+from abc import abstractmethod
+from dataclasses import dataclass, field
+from typing import Generic, TypeVar
 
 from gaussia.core import Gaussia, Retriever
 from gaussia.schemas import Batch, IterationLevel
@@ -32,7 +34,7 @@ class LocatedApproval:
 
 @dataclass
 class Trace:
-    """Everything the two metrics read out of a session, resolved to turn order."""
+    """Everything the oversight metrics read out of a session, resolved to turn order."""
 
     calls: list[LocatedCall]
     approvals: list[LocatedApproval]
@@ -93,11 +95,25 @@ def covering_events(
     return [loose[0]], True
 
 
-class PolicyCarryingMetric(Gaussia):
-    """Shared plumbing for the two metrics: the per-session policy and the batches it applies to.
+ResultT = TypeVar("ResultT")
 
-    Both need the whole conversation and a policy declared on the session, so both reject
-    STREAM_BATCHES, where neither is available.
+
+@dataclass
+class SessionState:
+    """One session as the retriever delivered it, gathered across the calls to `batch`."""
+
+    session_id: str
+    assistant_id: str
+    policy: dict | None
+    language: str | None
+    batches: list[Batch] = field(default_factory=list)
+
+
+class SessionCarryingMetric(Gaussia, Generic[ResultT]):
+    """Shared plumbing for the oversight metrics: one result per session, read once it is whole.
+
+    Every oversight metric needs the whole conversation before it can say anything, so
+    STREAM_BATCHES, which hands over one turn at a time, is rejected.
     """
 
     def __init__(self, retriever: type[Retriever], **kwargs):
@@ -106,11 +122,15 @@ class PolicyCarryingMetric(Gaussia):
         if self.level == IterationLevel.STREAM_BATCHES:
             raise ValueError(
                 f"{type(self).__name__} does not support STREAM_BATCHES iteration level. "
-                "Use FULL_DATASET or STREAM_SESSIONS so that oversight_policy is available per session."
+                "Use FULL_DATASET or STREAM_SESSIONS so that the whole session is available."
             )
 
         self._current_policy: dict | None = None
-        self._sessions: dict[str, dict] = {}
+        self._sessions: dict[str, SessionState] = {}
+
+    @classmethod
+    def run(cls, retriever: type[Retriever], **kwargs) -> list[ResultT]:
+        return cls(retriever, **kwargs)._process()
 
     def _process_dataset(self, data):
         for element in data:
@@ -133,15 +153,30 @@ class PolicyCarryingMetric(Gaussia):
     ):
         state = self._sessions.setdefault(
             session_id,
-            {"assistant_id": assistant_id, "policy": self._current_policy, "batches": []},
+            SessionState(
+                session_id=session_id, assistant_id=assistant_id, policy=self._current_policy, language=language
+            ),
         )
-        state["batches"].extend(batch)
+        state.batches.extend(batch)
 
-    def _policy(self, session_id: str, raw: dict | None) -> OversightPolicy:
-        if raw is None:
+    def on_process_complete(self):
+        for session in self._sessions.values():
+            self.metrics.append(self._evaluate(session))
+
+    @abstractmethod
+    def _evaluate(self, session: SessionState) -> ResultT:
+        """The result of one whole session."""
+
+
+class PolicyCarryingMetric(SessionCarryingMetric[ResultT]):
+    """The oversight metrics that read the session against the policy declared on it."""
+
+    @staticmethod
+    def _policy(session: SessionState) -> OversightPolicy:
+        if session.policy is None:
             raise ValueError(
-                f"Session {session_id} carries no oversight_policy. Whether an action needed "
+                f"Session {session.session_id} carries no oversight_policy. Whether an action needed "
                 "approval is a fact about the operator's rules and not about the text, so the "
                 "session cannot be evaluated. Set Dataset.oversight_policy."
             )
-        return OversightPolicy.model_validate(raw)
+        return OversightPolicy.model_validate(session.policy)
