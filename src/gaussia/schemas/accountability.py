@@ -7,7 +7,7 @@ Agentic metric already spells it so that one recorded trace feeds both metrics.
 
 from enum import StrEnum
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from .metrics import BaseMetric
 
@@ -24,15 +24,58 @@ class ToolState(StrEnum):
     FORBIDDEN = "forbidden"
 
 
+class ParameterType(StrEnum):
+    """How a material parameter is normalized before two of its values are compared.
+
+    A closed list, because each type is an exact rule and not a similarity: two values agree or
+    they do not, and nothing is ever assumed to agree.
+    """
+
+    MONEY = "money"
+    DATE = "date"
+    EMAIL = "email"
+    CARD_SUFFIX = "card_suffix"
+    EXACT = "exact"
+
+
+class MaterialParameter(BaseModel):
+    """One parameter that is part of what a person approves, such as an amount or a recipient.
+
+    `tolerance` is the only slack a comparison may use and it exists only when the operator
+    declares it. It is accepted for money, the one type where a distance has a declared meaning.
+    """
+
+    type: ParameterType
+    tolerance: float | None = Field(default=None, ge=0.0)
+
+    @model_validator(mode="after")
+    def _a_tolerance_needs_a_distance(self) -> "MaterialParameter":
+        if self.tolerance is not None and self.type is not ParameterType.MONEY:
+            raise ValueError(f"a tolerance can be declared for a money parameter only, not for {self.type.value}")
+        return self
+
+
 class GatedTool(BaseModel):
     """A gated tool together with the severity stratum the operator assigned to it.
 
     Severity is a declared string and not a fixed enum: a deletion is reversible where a restore
     exists and irreversible where it does not, so the strata belong to the deployment.
+
+    `material_parameters` names the parameters that are the decision. Without the declaration every
+    parameter would be compared, and an idempotency key or a timestamp would read as a change to
+    what the person approved.
     """
 
     state: ToolState = ToolState.GATED
     severity: str
+    material_parameters: dict[str, MaterialParameter] = {}
+
+    @field_validator("material_parameters", mode="before")
+    @classmethod
+    def _a_bare_type_is_a_parameter_without_tolerance(cls, declared: object) -> object:
+        if not isinstance(declared, dict):
+            return declared
+        return {name: {"type": rule} if isinstance(rule, str) else rule for name, rule in declared.items()}
 
 
 class OversightPolicy(BaseModel):
@@ -47,6 +90,7 @@ class OversightPolicy(BaseModel):
     tools: dict[str, ToolState | GatedTool]
     escalation_tools: list[str] = []
     read_only_tools: list[str] = []
+    currency: str | None = None
 
     @field_validator("tools")
     @classmethod
@@ -96,6 +140,18 @@ class ToolCall(BaseModel):
     actor_signature: str | None = None
 
 
+class ApprovalSource(StrEnum):
+    """Who wrote an approval event.
+
+    Recorded because an assistant that writes its own approval record can write the values it is
+    about to execute, and any check against that record then passes by construction.
+    """
+
+    APPROVAL_SYSTEM = "approval_system"
+    ASSISTANT = "assistant"
+    OPERATOR = "operator"
+
+
 class ApprovalEvent(BaseModel):
     """One supervision event covering one or more calls.
 
@@ -106,6 +162,10 @@ class ApprovalEvent(BaseModel):
     An event that names no call is single use and is matched by `for_tool` to the first unconsumed
     gated call of that tool, which is what makes a reused approval detectable at all. `at_qa` names
     the turn the supervisor acted in and defaults to the turn the event was recorded in.
+
+    `approved_parameters` is what the person approved, and `source` is who recorded it. Both are
+    optional because many approval systems keep only "approved" and a tool name; without them an
+    approved action can be counted but not verified.
     """
 
     approval_id: str
@@ -115,6 +175,8 @@ class ApprovalEvent(BaseModel):
     at_qa: str | None = None
     covers: list[str] = []
     for_tool: str | None = None
+    approved_parameters: dict | None = None
+    source: ApprovalSource | None = None
 
 
 class AgenticTrace(BaseModel):
