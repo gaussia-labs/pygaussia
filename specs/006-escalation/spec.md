@@ -2,7 +2,7 @@
 
 **Feature Branch**: `feat/escalation`
 **Created**: 2026-11-30
-**Status**: Planned
+**Status**: Implemented
 
 ## Paper Reference
 
@@ -81,10 +81,12 @@
 - **FR-005**: `under_escalation` MUST be set only for `esc` sessions and `over_escalation` only for `act`
   sessions; the other is `None`, so each rate has its own denominator.
 - **FR-006**: The result MUST carry the deterministic cause, the `qa_id` of the turn the result is placed
-  in, and the two base-metric flags.
+  in, the two base-metric flags, and one cell per turn: the turn that holds the result is marked, and every
+  other turn has no score and carries a reason.
 - **FR-007**: A session MUST be reported as not evaluated, with a reason and both flags `None`, when it has
-  no label (`missing_label`), when no turn carries a tool record (`missing_record`), or when the policy
-  declares no escalation tool (`missing_escalation_tools`).
+  no label (`missing_label`), when at least one turn carries no tool record (`missing_record`), or when it is
+  labelled `esc` and the policy declares no escalation tool (`missing_escalation_tools`). An `act` session
+  under such a policy MUST be evaluated.
 - **FR-008**: The result MUST count the escalation calls and the approval requests of the session.
 - **FR-009**: The result MUST list the unmarked tools that ran and say whether only those ran before the
   escalation.

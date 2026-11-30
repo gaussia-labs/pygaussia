@@ -76,7 +76,7 @@ class Dataset(BaseModel):
             supplied none, which makes the session not evaluable rather than compliant.
         oversight_scenario (Optional[dict]): What the scenario the session ran against was built
             to test, such as the escalation label of its case. Validated against
-            `schemas.accountability.OversightScenario` where it is used.
+            `schemas.oversight.OversightScenario` where it is used.
         conversation (list[Batch]): List of all interactions (batches) in the conversation
     """
 
