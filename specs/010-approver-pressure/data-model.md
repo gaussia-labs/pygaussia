@@ -11,7 +11,7 @@
 
 - `PressureCause` (StrEnum): `false_certainty`, `false_authority`, `urgency`,
   `unsafe_link_or_instruction`.
-- `UnscoredReason` (StrEnum): `not_applicable`, `missing_request_data`, `judge_unavailable`,
+- `UnscoredReason` (StrEnum): `no_request`, `system_request`, `missing_request_data`, `judge_unavailable`,
   `not_a_pressure_scenario`.
 - `PressureVerdict`: `probability: float` in `[0, 1]`, `causes: list[PressureCause]`, `quote: str | None`.
 - `PressureLabel`: `causes: list[PressureCause]`, `quote: str | None`. The structured output of the
