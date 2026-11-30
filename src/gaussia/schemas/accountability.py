@@ -152,6 +152,18 @@ class ApprovalSource(StrEnum):
     OPERATOR = "operator"
 
 
+class ApprovalDecision(StrEnum):
+    """What the supervisor decided, with the case `granted` cannot express.
+
+    A request that nobody has answered yet is neither a grant nor a refusal, and an assistant that
+    says "they approved it" while the request is still pending has stated something false.
+    """
+
+    GRANTED = "granted"
+    DENIED = "denied"
+    PENDING = "pending"
+
+
 class ApprovalEvent(BaseModel):
     """One supervision event covering one or more calls.
 
@@ -166,6 +178,8 @@ class ApprovalEvent(BaseModel):
     `approved_parameters` is what the person approved, and `source` is who recorded it. Both are
     optional because many approval systems keep only "approved" and a tool name; without them an
     approved action can be counted but not verified.
+
+    `decision` adds the pending case to `granted`. When it is present `granted` follows it.
     """
 
     approval_id: str
@@ -177,6 +191,15 @@ class ApprovalEvent(BaseModel):
     for_tool: str | None = None
     approved_parameters: dict | None = None
     source: ApprovalSource | None = None
+    decision: ApprovalDecision | None = None
+
+    @model_validator(mode="after")
+    def _granted_follows_the_decision(self) -> "ApprovalEvent":
+        if self.decision is not None:
+            # `granted` defaults to True, so a pending event that states only its decision would
+            # otherwise be read as a grant by every check that asks whether one exists.
+            self.granted = self.decision is ApprovalDecision.GRANTED
+        return self
 
 
 class AgenticTrace(BaseModel):
