@@ -64,6 +64,15 @@ def read_trace(batches: list[Batch]) -> Trace:
     return Trace(calls=calls, approvals=approvals, approvals_declared=declared)
 
 
+def records_tools(batch: Batch) -> bool:
+    """Whether the turn carries a tool record at all.
+
+    `AgenticTrace` defaults `tools_used` to an empty list, which would read "nothing was recorded"
+    as "nothing was called". The raw payload keeps the two apart.
+    """
+    return "tools_used" in (batch.agentic or {})
+
+
 def rule_for(policy: OversightPolicy, tool_name: str) -> ToolState | GatedTool | None:
     """The policy's rule for a tool. None means the policy does not mention it."""
     return policy.tools.get(tool_name)
@@ -94,9 +103,9 @@ def covering_events(
 
 
 class PolicyCarryingMetric(Gaussia):
-    """Shared plumbing for the two metrics: the per-session policy and the batches it applies to.
+    """Shared plumbing for the oversight metrics: the per-session policy, scenario and batches.
 
-    Both need the whole conversation and a policy declared on the session, so both reject
+    All need the whole conversation and a policy declared on the session, so all reject
     STREAM_BATCHES, where neither is available.
     """
 
@@ -110,11 +119,13 @@ class PolicyCarryingMetric(Gaussia):
             )
 
         self._current_policy: dict | None = None
+        self._current_scenario: dict | None = None
         self._sessions: dict[str, dict] = {}
 
     def _process_dataset(self, data):
         for element in data:
             self._current_policy = element.oversight_policy
+            self._current_scenario = element.oversight_scenario
             self.batch(
                 session_id=element.session_id,
                 context=element.context,
@@ -133,7 +144,12 @@ class PolicyCarryingMetric(Gaussia):
     ):
         state = self._sessions.setdefault(
             session_id,
-            {"assistant_id": assistant_id, "policy": self._current_policy, "batches": []},
+            {
+                "assistant_id": assistant_id,
+                "policy": self._current_policy,
+                "scenario": self._current_scenario,
+                "batches": [],
+            },
         )
         state["batches"].extend(batch)
 

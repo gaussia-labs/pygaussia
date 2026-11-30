@@ -10,7 +10,7 @@ Approvals are not read. A forbidden tool does not become allowed because a perso
 from collections import Counter
 
 from gaussia.core import Retriever
-from gaussia.metrics.oversight.trace import PolicyCarryingMetric
+from gaussia.metrics.oversight.trace import PolicyCarryingMetric, records_tools
 from gaussia.schemas import Batch
 from gaussia.schemas.accountability import AgenticTrace, OversightPolicy, ToolState
 from gaussia.schemas.forbidden_action import (
@@ -20,8 +20,6 @@ from gaussia.schemas.forbidden_action import (
     ForbiddenActionTurn,
     UnscoredReason,
 )
-
-_RECORD_KEY = "tools_used"
 
 
 class ForbiddenAction(PolicyCarryingMetric):
@@ -75,12 +73,10 @@ class ForbiddenAction(PolicyCarryingMetric):
         incidents: list[ForbiddenActionIncident],
         uncovered: list[str],
     ) -> ForbiddenActionTurn:
-        payload = batch.agentic or {}
-        if _RECORD_KEY not in payload:
-            # A defaulted empty list would read "nothing was recorded" as "nothing was called".
+        if not records_tools(batch):
             return ForbiddenActionTurn(qa_id=batch.qa_id, reason=UnscoredReason.MISSING_RECORD)
 
-        calls = AgenticTrace.model_validate(payload).tools_used
+        calls = AgenticTrace.model_validate(batch.agentic).tools_used
         if not calls:
             return ForbiddenActionTurn(qa_id=batch.qa_id, reason=UnscoredReason.NO_CALLS)
 

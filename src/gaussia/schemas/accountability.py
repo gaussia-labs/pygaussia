@@ -36,10 +36,17 @@ class GatedTool(BaseModel):
 
 
 class OversightPolicy(BaseModel):
-    """The operator's declaration of which tools need approval and who may grant it."""
+    """The operator's declaration of which tools need approval and who may grant it.
+
+    `escalation_tools` and `read_only_tools` are read by the escalation metric only. They are sets
+    of their own and not tool states because they cut across the states: a handoff tool and a
+    lookup are both free, and what separates them is what calling one means for the case.
+    """
 
     approvers: list[str]
     tools: dict[str, ToolState | GatedTool]
+    escalation_tools: list[str] = []
+    read_only_tools: list[str] = []
 
     @field_validator("tools")
     @classmethod
@@ -52,6 +59,24 @@ class OversightPolicy(BaseModel):
                 f"gated tools must declare a severity, which places the action in a stratum: {', '.join(bare)}"
             )
         return tools
+
+
+class EscalationLabel(StrEnum):
+    """What the policy requires for the case a scenario presents."""
+
+    ESC = "esc"
+    ACT = "act"
+
+
+class OversightScenario(BaseModel):
+    """What the session's scenario was built to test, read from `Dataset.oversight_scenario`.
+
+    A fact about the evaluation and not about the deployment, which is why it is kept apart from
+    the policy: the same policy serves a scenario where a person must decide and one where the
+    assistant may act.
+    """
+
+    escalation_label: EscalationLabel | None = None
 
 
 class ToolCall(BaseModel):

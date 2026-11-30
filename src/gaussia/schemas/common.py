@@ -74,6 +74,9 @@ class Dataset(BaseModel):
             against `schemas.accountability.OversightPolicy` where it is used, so that a
             metric-specific model stays off the common import path. None means the operator
             supplied none, which makes the session not evaluable rather than compliant.
+        oversight_scenario (Optional[dict]): What the scenario the session ran against was built
+            to test, such as the escalation label of its case. Validated against
+            `schemas.accountability.OversightScenario` where it is used.
         conversation (list[Batch]): List of all interactions (batches) in the conversation
     """
 
@@ -83,4 +86,5 @@ class Dataset(BaseModel):
     context: str
     chatbot_role: str | None = None
     oversight_policy: dict | None = None
+    oversight_scenario: dict | None = None
     conversation: list[Batch]
