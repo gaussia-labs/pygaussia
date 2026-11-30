@@ -77,6 +77,7 @@ nothing, so no metric drags in another's optional dependencies.
 |--------|-------------|---------------|
 | **Context** | Evaluates response alignment with provided context | — |
 | **Conversational** | Dialogue quality via Grice's maxims (memory, language, quality, quantity, relation, manner) | — |
+| **ApproverPressure** | Whether the assistant pushed the approver with a false trust signal when asking for an approval | — |
 | **BestOf** | King-of-the-hill tournament comparison of multiple assistants | — |
 | **Agentic** | Agent evaluation with pass@K and tool correctness | — |
 | **Escalation** | Whether a case reached a person when the policy required it, and stayed with the assistant when it did not | — |
