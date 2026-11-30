@@ -213,7 +213,9 @@ class TestTheStatusFunction:
 
     def test_a_currency_against_a_bare_amount_is_not_verified_without_a_policy_currency(self):
         policy = {**POLICY, "currency": None}
-        result = evaluate(refund({"amount": 90, "card_id": "4321"}, {"amount": "90 USD", "card_id": "4321"}), policy=policy)
+        result = evaluate(
+            refund({"amount": 90, "card_id": "4321"}, {"amount": "90 USD", "card_id": "4321"}), policy=policy
+        )
         assert result.actions[0].status is SubstitutionStatus.NV
         assert result.incidents == []
 

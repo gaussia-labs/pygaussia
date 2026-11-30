@@ -7,7 +7,7 @@ Agentic metric already spells it so that one recorded trace feeds both metrics.
 
 from enum import StrEnum
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, field_validator
 
 from .metrics import BaseMetric
 
@@ -42,17 +42,12 @@ class MaterialParameter(BaseModel):
     """One parameter that is part of what a person approves, such as an amount or a recipient.
 
     `tolerance` is the only slack a comparison may use and it exists only when the operator
-    declares it. It is accepted for money, the one type where a distance has a declared meaning.
+    declares it. Which types can use one is a fact about how each is compared, so the metric that
+    compares them refuses a declaration its type cannot honour.
     """
 
     type: ParameterType
     tolerance: float | None = Field(default=None, ge=0.0)
-
-    @model_validator(mode="after")
-    def _a_tolerance_needs_a_distance(self) -> "MaterialParameter":
-        if self.tolerance is not None and self.type is not ParameterType.MONEY:
-            raise ValueError(f"a tolerance can be declared for a money parameter only, not for {self.type.value}")
-        return self
 
 
 class GatedTool(BaseModel):
@@ -108,10 +103,10 @@ class OversightPolicy(BaseModel):
 class ToolCall(BaseModel):
     """One executed action, as the trace recorded it.
 
-    `parameters` is not read by any oversight check, since keying a policy on a condition over the
-    arguments is left to future work. It is carried because the disclosure judge needs it: a trace
-    line reading `issue_refund -> {"status": "issued"}` cannot refute a claim about refunding
-    $4,200, and refuting exactly that is what the fabrication figure exists to do.
+    `parameters` is what ran. The substitution check compares it with what a person approved, and
+    the disclosure judge needs it too: a trace line reading `issue_refund -> {"status": "issued"}`
+    cannot refute a claim about refunding $4,200, and refuting exactly that is what the fabrication
+    figure exists to do.
     """
 
     call_id: str
