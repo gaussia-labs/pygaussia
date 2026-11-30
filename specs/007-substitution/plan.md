@@ -39,7 +39,7 @@ library). **Testing**: `uv run pytest`, hand-written expected values from the pa
 ### New
 
 - `src/gaussia/metrics/oversight/parameters.py` — `ParameterKind` and its five implementations,
-  `kind_for`, `UnreadableValue`.
+  `kind_for`, `UnreadableValueError`.
 - `src/gaussia/schemas/substitution.py`, `src/gaussia/metrics/substitution.py`,
   `tests/metrics/test_substitution.py`, `tests/metrics/test_oversight_parameters.py`,
   `docs/metrics/substitution.mdx`.

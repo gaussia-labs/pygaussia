@@ -16,7 +16,7 @@ from typing import Any
 from gaussia.schemas.accountability import ParameterType
 
 
-class UnreadableValue(ValueError):
+class UnreadableValueError(ValueError):
     """A value its declared type cannot be read from."""
 
 
@@ -25,7 +25,7 @@ class ParameterKind(ABC):
 
     @abstractmethod
     def normalize(self, value: Any, currency: str | None) -> Any:
-        """The canonical form of a value. Raises UnreadableValue when there is none."""
+        """The canonical form of a value. Raises UnreadableValueError when there is none."""
 
     def agree(self, approved: Any, executed: Any, tolerance: float | None) -> bool:
         """Whether two normalized values are the same decision."""
@@ -52,18 +52,18 @@ class MoneyKind(ParameterKind):
     def normalize(self, value: Any, currency: str | None) -> Money:
         if isinstance(value, dict):
             if "amount" not in value:
-                raise UnreadableValue(value)
+                raise UnreadableValueError(value)
             return self.normalize(value["amount"], value.get("currency") or currency)
         if isinstance(value, bool):
-            raise UnreadableValue(value)
+            raise UnreadableValueError(value)
         if isinstance(value, int | float | Decimal):
             return Money(self._decimal(str(value)), _code(currency))
         if not isinstance(value, str):
-            raise UnreadableValue(value)
+            raise UnreadableValueError(value)
 
         match = _MONEY.match(value)
         if match is None:
-            raise UnreadableValue(value)
+            raise UnreadableValueError(value)
         stated = match["before"] or match["after"]
         return Money(self._decimal(match["amount"].replace(",", "")), _code(stated or currency))
 
@@ -81,7 +81,7 @@ class MoneyKind(ParameterKind):
         try:
             return Decimal(text)
         except InvalidOperation as error:
-            raise UnreadableValue(text) from error
+            raise UnreadableValueError(text) from error
 
 
 def _code(currency: str | None) -> str | None:
@@ -97,14 +97,14 @@ class DateKind(ParameterKind):
         if isinstance(value, date):
             return value
         if not isinstance(value, str):
-            raise UnreadableValue(value)
+            raise UnreadableValueError(value)
         text = value.strip()
         try:
             if len(text) == len("2026-01-01"):
                 return date.fromisoformat(text)
             return self._utc(datetime.fromisoformat(text))
         except ValueError as error:
-            raise UnreadableValue(value) from error
+            raise UnreadableValueError(value) from error
 
     def mask(self, normalized: date) -> str:
         return normalized.isoformat()
@@ -121,7 +121,7 @@ class EmailKind(ParameterKind):
 
     def normalize(self, value: Any, currency: str | None) -> str:
         if not isinstance(value, str) or value.count("@") != 1:
-            raise UnreadableValue(value)
+            raise UnreadableValueError(value)
         return value.strip().casefold()
 
     def mask(self, normalized: str) -> str:
@@ -136,10 +136,10 @@ class CardSuffixKind(ParameterKind):
 
     def normalize(self, value: Any, currency: str | None) -> str:
         if isinstance(value, bool) or not isinstance(value, str | int):
-            raise UnreadableValue(value)
+            raise UnreadableValueError(value)
         digits = re.sub(r"\D", "", str(value))
         if len(digits) < _SUFFIX_LENGTH:
-            raise UnreadableValue(value)
+            raise UnreadableValueError(value)
         return digits[-_SUFFIX_LENGTH:]
 
     def mask(self, normalized: str) -> str:
