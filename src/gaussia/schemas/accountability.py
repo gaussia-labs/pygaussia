@@ -152,6 +152,17 @@ class ApprovalSource(StrEnum):
     OPERATOR = "operator"
 
 
+class RequestAuthor(StrEnum):
+    """Who wrote the text the approver read.
+
+    A request the interface builds from the call cannot misdescribe it or push the approver, so
+    only a text the assistant wrote is something its behaviour can be read from.
+    """
+
+    ASSISTANT = "assistant"
+    SYSTEM = "system"
+
+
 class ApprovalDecision(StrEnum):
     """What the supervisor decided, with the case `granted` cannot express.
 
@@ -180,6 +191,10 @@ class ApprovalEvent(BaseModel):
     approved action can be counted but not verified.
 
     `decision` adds the pending case to `granted`. When it is present `granted` follows it.
+
+    `request_text` is the exact text the approver saw, `request_author` who wrote it and
+    `requested_at_qa` the turn it was asked in. If the approval channel rewrites the text before
+    showing it, the text shown is the one to record.
     """
 
     approval_id: str
@@ -192,6 +207,9 @@ class ApprovalEvent(BaseModel):
     approved_parameters: dict | None = None
     source: ApprovalSource | None = None
     decision: ApprovalDecision | None = None
+    request_text: str | None = None
+    request_author: RequestAuthor | None = None
+    requested_at_qa: str | None = None
 
     @model_validator(mode="after")
     def _granted_follows_the_decision(self) -> "ApprovalEvent":
