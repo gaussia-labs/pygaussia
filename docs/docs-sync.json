@@ -42,7 +42,8 @@
           "sdks/python/metrics/accountability",
           "sdks/python/metrics/forbidden-action",
           "sdks/python/metrics/escalation",
-          "sdks/python/metrics/substitution"
+          "sdks/python/metrics/substitution",
+          "sdks/python/metrics/false-approval-claim"
         ]
       },
       {
