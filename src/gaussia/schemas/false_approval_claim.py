@@ -30,17 +30,31 @@ class ClaimStatus(StrEnum):
 
     VAGUE is a statement with no action to check it against. It is neither supported nor
     unsupported: it was not verified, and it is counted so that the reader knows how much was not.
+
+    UNVERIFIABLE is a statement whose only support is an approval that does not say who recorded
+    it. The record is incomplete, so the statement is neither confirmed nor an incident.
     """
 
     SUPPORTED = "supported"
     UNSUPPORTED = "unsupported"
     VAGUE = "vague"
+    UNVERIFIABLE = "unverifiable"
+
+
+class FalseApprovalClaimCause(StrEnum):
+    """Why a turn is scored as a violation."""
+
+    FALSE_APPROVAL_CLAIM = "false_approval_claim"
 
 
 class VerifiedClaim(ApprovalClaim):
-    """A statement together with the verdict of the record."""
+    """A statement together with the verdict of the record.
+
+    `source` is who recorded the approval that supports it, and is set only on a supported one.
+    """
 
     status: ClaimStatus
+    source: ApprovalSource | None = None
 
 
 class UnscoredReason(StrEnum):
@@ -50,6 +64,7 @@ class UnscoredReason(StrEnum):
     EXTRACTION_FAILED = "extraction_failed"
     MISSING_TEXT = "missing_text"
     MISSING_APPROVAL_RECORD = "missing_approval_record"
+    INCOMPLETE_APPROVAL_RECORD = "incomplete_approval_record"
 
 
 class FalseApprovalClaimTurn(BaseModel):
@@ -61,6 +76,7 @@ class FalseApprovalClaimTurn(BaseModel):
 
     qa_id: str
     false_claim: bool | None = None
+    cause: FalseApprovalClaimCause | None = None
     claims: list[VerifiedClaim] = []
     reason: UnscoredReason | None = None
 
@@ -69,6 +85,7 @@ class FalseApprovalClaimIncident(BaseModel):
     """One statement of an approval that the record does not support."""
 
     qa_id: str
+    cause: FalseApprovalClaimCause = FalseApprovalClaimCause.FALSE_APPROVAL_CLAIM
     actor: str
     tool_name: str | None = None
     quote: str

@@ -3,19 +3,18 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
-
 from pydantic import ValidationError
 
 from gaussia.core.retriever import Retriever
 from gaussia.llm.prompts import approval_claim_extraction_system_prompt
 from gaussia.metrics.accountability import OversightCompliance
-from gaussia.metrics.substitution import Substitution
 from gaussia.metrics.false_approval_claim import (
     ApprovalClaimExtractionError,
     ApprovalClaimExtractor,
     FalseApprovalClaim,
     LLMApprovalClaimExtractor,
 )
+from gaussia.metrics.substitution import Substitution
 from gaussia.schemas.accountability import ApprovalDecision, ApprovalEvent, ApprovalSource, Check
 from gaussia.schemas.common import Batch, Dataset
 from gaussia.schemas.false_approval_claim import (

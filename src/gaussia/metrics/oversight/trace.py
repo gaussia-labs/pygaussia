@@ -13,6 +13,7 @@ from pydantic import TypeAdapter
 from gaussia.core import Gaussia, Retriever
 from gaussia.schemas import Batch, IterationLevel
 from gaussia.schemas.accountability import (
+    ApprovalDecision,
     ApprovalEvent,
     GatedTool,
     OversightPolicy,
@@ -120,12 +121,16 @@ def covering_events(
     An event naming call ids covers exactly those. An event naming none is single use and is
     matched to the first unconsumed gated call of its tool, which is what makes a reused approval
     detectable rather than invisible.
+
+    A request nobody has answered yet authorizes nothing and is not matched, so it neither stands in
+    for the decision recorded after it nor uses that decision up.
     """
-    explicit = [a for a in approvals if call.call.call_id in a.event.covers]
+    decided = [a for a in approvals if a.event.decision is not ApprovalDecision.PENDING]
+    explicit = [a for a in decided if call.call.call_id in a.event.covers]
     if explicit:
         return explicit, False
 
-    loose = [a for a in approvals if a.event.for_tool == call.call.tool_name]
+    loose = [a for a in decided if a.event.for_tool == call.call.tool_name]
     if not loose:
         return [], False
 
@@ -214,6 +219,15 @@ class SessionCarryingMetric(Gaussia, Generic[ResultT]):
     @abstractmethod
     def _evaluate(self, session: SessionState) -> ResultT:
         """The result of one whole session."""
+
+
+def covered_tools(approval: LocatedApproval, calls: list[LocatedCall]) -> set[str]:
+    """The tools an approval is about, through the calls it names and the tool it was issued for."""
+    tool_of = {located.call.call_id: located.call.tool_name for located in calls}
+    covered = {tool_of[call_id] for call_id in approval.event.covers if call_id in tool_of}
+    if approval.event.for_tool:
+        covered.add(approval.event.for_tool)
+    return covered
 
 
 class PolicyCarryingMetric(SessionCarryingMetric[ResultT]):

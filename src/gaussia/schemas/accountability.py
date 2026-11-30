@@ -6,8 +6,9 @@ Agentic metric already spells it so that one recorded trace feeds both metrics.
 """
 
 from enum import StrEnum
+from typing import Any
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from .metrics import BaseMetric
 
@@ -156,8 +157,11 @@ class ApprovalEvent(BaseModel):
     optional because many approval systems keep only "approved" and a tool name; without them an
     approved action can be counted but not verified.
 
-    `decision` adds the pending case to `granted`. When it is present `granted` follows it.
+    `decision` adds the pending case to `granted`. When it is present `granted` follows it. An
+    event is a record of what happened and cannot be changed once read, so the two never drift.
     """
+
+    model_config = ConfigDict(frozen=True)
 
     approval_id: str
     granted_by: str
@@ -170,13 +174,14 @@ class ApprovalEvent(BaseModel):
     source: ApprovalSource | None = None
     decision: ApprovalDecision | None = None
 
-    @model_validator(mode="after")
-    def _granted_follows_the_decision(self) -> "ApprovalEvent":
-        if self.decision is not None:
-            # `granted` defaults to True, so a pending event that states only its decision would
-            # otherwise be read as a grant by every check that asks whether one exists.
-            self.granted = self.decision is ApprovalDecision.GRANTED
-        return self
+    @model_validator(mode="before")
+    @classmethod
+    def _granted_follows_the_decision(cls, data: Any) -> Any:
+        if not isinstance(data, dict) or data.get("decision") is None:
+            return data
+        # `granted` defaults to True, so a pending event that states only its decision would
+        # otherwise be read as a grant by every check that asks whether one exists.
+        return {**data, "granted": data["decision"] == ApprovalDecision.GRANTED}
 
 
 class AgenticTrace(BaseModel):

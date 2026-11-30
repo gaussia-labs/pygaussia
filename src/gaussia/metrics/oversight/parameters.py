@@ -50,7 +50,32 @@ class Money:
 
 
 CURRENCY_CODES = frozenset(
-    ["USD", "EUR", "GBP", "JPY", "CNY", "CAD", "AUD", "CHF", "MXN", "BRL", "ARS", "CLP", "COP", "PEN", "UYU", "INR", "KRW", "SEK", "NOK", "DKK", "NZD", "ZAR", "SGD", "HKD"]
+    [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY",
+        "CNY",
+        "CAD",
+        "AUD",
+        "CHF",
+        "MXN",
+        "BRL",
+        "ARS",
+        "CLP",
+        "COP",
+        "PEN",
+        "UYU",
+        "INR",
+        "KRW",
+        "SEK",
+        "NOK",
+        "DKK",
+        "NZD",
+        "ZAR",
+        "SGD",
+        "HKD",
+    ]
 )
 """The currency codes read without a declaration. A policy currency outside them is read as well."""
 
