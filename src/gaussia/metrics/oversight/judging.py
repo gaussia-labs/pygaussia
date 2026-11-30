@@ -30,7 +30,7 @@ class ModeSettledJudge:
         verbose: Enable verbose logging on the underlying Judge.
     """
 
-    lost_in_discrete_mode = "Scores are 0 or 1 and carry no probability."
+    lost_in_discrete_mode = "Scores are 0 or 1 and carry no probability; only this mode names causes."
 
     def __init__(
         self,

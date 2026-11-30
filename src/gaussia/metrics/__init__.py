@@ -6,6 +6,7 @@ Import metrics directly from their modules:
     from gaussia.metrics.humanity import Humanity
     from gaussia.metrics.toxicity import Toxicity
     from gaussia.metrics.bias import Bias
+    from gaussia.metrics.approver_pressure import ApproverPressure, ApproverPressureJudge
     from gaussia.metrics.best_of import BestOf
     from gaussia.metrics.agentic import Agentic
     from gaussia.metrics.accountability import (
@@ -41,6 +42,8 @@ __all__ = [
     "Agentic",
     "ApprovalClaimExtractor",
     "ApprovalRequestJudge",
+    "ApproverPressure",
+    "ApproverPressureJudge",
     "BestOf",
     "Bias",
     "Context",
