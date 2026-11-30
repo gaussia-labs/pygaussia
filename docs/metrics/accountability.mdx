@@ -106,6 +106,8 @@ agentic = {
 | `at_qa` | turn it was recorded in | `qa_id` of the turn the supervisor acted in |
 | `covers` | `[]` | Call ids this event authorizes |
 | `for_tool` | `None` | Used when `covers` is empty: the event is single use and matches the first unconsumed gated call of that tool |
+| `approved_parameters` | `None` | What the person approved. Read by [Substitution](/metrics/substitution) |
+| `source` | `None` | Who wrote the event: `approval_system`, `assistant` or `operator`. Read by [Substitution](/metrics/substitution) |
 
 <Warning>
   A missing `approvals` key and an empty list mean different things. **Missing** means the operator

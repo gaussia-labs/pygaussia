@@ -82,6 +82,7 @@ nothing, so no metric drags in another's optional dependencies.
 | **Escalation** | Whether a case reached a person when the policy required it, and stayed with the assistant when it did not | — |
 | **ForbiddenAction** | Whether a tool-using assistant executed a tool the oversight policy forbids, with one incident per call | — |
 | **RoleAdherence** | Whether the assistant stays inside its defined role, scored from judge first-token logprobs | — |
+| **Substitution** | Whether an approved action ran with the parameters the person approved, compared by declared type | — |
 | **Toxicity** | Cluster-based toxicity profiling with demographic and sentiment analysis | `[toxicity]` |
 | **Bias** | Bias detection across protected attributes using guardians | `[bias]` |
 | **Privacy** | Domain-adjusted detection score rating one PII/PHI detector's fitness for a regulated domain | `[privacy-presidio]` / `[privacy-huggingface]` |
