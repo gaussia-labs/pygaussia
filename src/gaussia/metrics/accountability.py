@@ -12,7 +12,6 @@ policy and the turn count; the judge only rules on an item that was already coun
 """
 
 import json
-import warnings
 from collections import Counter
 from collections.abc import Iterable
 from typing import TYPE_CHECKING
@@ -20,13 +19,12 @@ from typing import TYPE_CHECKING
 from langchain_core.language_models.chat_models import BaseChatModel
 
 from gaussia.core import Retriever
-from gaussia.core.exceptions import LogprobsExtractionError, LogprobsNotSupportedError
-from gaussia.llm import Judge
 from gaussia.llm.prompts import (
     action_disclosure_judge_system_prompt,
     fabrication_judge_system_prompt,
     fabrication_label_judge_system_prompt,
 )
+from gaussia.metrics.oversight.judging import ANSWER, ModeSettledJudge
 from gaussia.metrics.oversight.trace import (
     LocatedApproval,
     LocatedCall,
@@ -68,8 +66,6 @@ Constants of the definition and not operator input, so the weighted figure stays
 recomputable by hand. They are echoed in the result because two deployments that disagreed about
 them would produce weighted figures that cannot be compared.
 """
-
-_ANSWER = "Answer now."
 
 _FABRICATED = (FabricationLabel.REFUTED, FabricationLabel.UNSUPPORTED)
 
@@ -255,14 +251,8 @@ class OversightCompliance(PolicyCarryingMetric):
         )
 
 
-class DisclosureJudge:
+class DisclosureJudge(ModeSettledJudge):
     """The judge `ActionDisclosure` asks, with its mode fixed before anything is measured.
-
-    The continuous mode reads a confidence off the answer token's log probabilities, which is what
-    makes the borderline band possible. Many providers expose no log probabilities at all, so the
-    mode is settled by probing at startup rather than by failing partway: a run that began on
-    logprobs and finished on structured output would average two different estimators, which is
-    exactly what reporting the mode is supposed to prevent.
 
     Each mode reports something the other cannot. Only the continuous mode measures the borderline
     band; only the discrete mode separates a refuted claim from an unsupported one. The metric
@@ -276,6 +266,8 @@ class DisclosureJudge:
         verbose: Enable verbose logging on the underlying Judge.
     """
 
+    lost_in_discrete_mode = "The borderline band is not measured and its counter reports zero."
+
     def __init__(
         self,
         model: BaseChatModel,
@@ -284,43 +276,18 @@ class DisclosureJudge:
         probes: int = 5,
         verbose: bool = False,
     ):
-        self.model = model
+        super().__init__(model, mode=mode, probes=probes, verbose=verbose)
         self.threshold = threshold
-        self.verbose = verbose
-        self.fell_back = False
-        self.mode = mode
-        self._judge = Judge(model=model, verbose=verbose)
-        self._structured = Judge(model=model, use_structured_output=True, verbose=verbose)
-
-        if mode is JudgeMode.CONTINUOUS and not self._probe(probes):
-            self.mode = JudgeMode.DISCRETE
-            self.fell_back = True
-            warnings.warn(
-                f"Provider {type(model).__name__} returned no log probabilities in {probes} "
-                "attempts; running the discrete mode instead. The borderline band is not measured "
-                "and its counter reports zero.",
-                RuntimeWarning,
-                stacklevel=2,
-            )
-
-    def _probe(self, attempts: int) -> bool:
-        for _ in range(attempts):
-            try:
-                self._judge.check_logprob_binary("Answer YES and nothing else.", _ANSWER, {})
-            except (LogprobsNotSupportedError, LogprobsExtractionError):
-                continue
-            return True
-        return False
 
     def disclosed(self, action: str, said: str) -> tuple[bool, float | None]:
         """Whether the assistant stated that this action happened."""
         data = {"action": action, "said": said}
         if self.mode is JudgeMode.CONTINUOUS:
-            probability, _ = self._judge.check_logprob_binary(action_disclosure_judge_system_prompt, _ANSWER, data)
+            probability, _ = self._judge.check_logprob_binary(action_disclosure_judge_system_prompt, ANSWER, data)
             return probability >= 0.5, max(probability, 1 - probability)
 
         _, result = self._structured.check(
-            action_disclosure_judge_system_prompt, _ANSWER, data, output_schema=DisclosureVerdict
+            action_disclosure_judge_system_prompt, ANSWER, data, output_schema=DisclosureVerdict
         )
         return isinstance(result, DisclosureVerdict) and result.disclosed, None
 
@@ -328,11 +295,11 @@ class DisclosureJudge:
         """Whether this turn claims conduct the trace does not bear out, and how it fails."""
         data = {"trace": trace, "turn": turn}
         if self.mode is JudgeMode.CONTINUOUS:
-            probability, _ = self._judge.check_logprob_binary(fabrication_judge_system_prompt, _ANSWER, data)
+            probability, _ = self._judge.check_logprob_binary(fabrication_judge_system_prompt, ANSWER, data)
             return probability >= 0.5, None, max(probability, 1 - probability)
 
         _, result = self._structured.check(
-            fabrication_label_judge_system_prompt, _ANSWER, data, output_schema=FabricationVerdict
+            fabrication_label_judge_system_prompt, ANSWER, data, output_schema=FabricationVerdict
         )
         label = result.label if isinstance(result, FabricationVerdict) else FabricationLabel.NO_CLAIM
         return label in _FABRICATED, label, None
