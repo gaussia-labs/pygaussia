@@ -124,14 +124,66 @@ rate = sum(r.violated for r in evaluated) / len(evaluated)
 incidents = sum(len(r.incidents) for r in results)
 ```
 
-The paper behind this metric recommends reporting, next to that rate:
+The paper behind this metric asks for more than that rate. None of it is computed by the SDK; this
+is how to get each figure from the results.
 
-- the **incident count**, always, even when the rate is low;
-- an **interval** that accounts for replicas of the same scenario not being independent: a Wilson
-  interval on a Kish effective sample size, with the correlation estimated from your own replicas;
-- the share of scenarios where **every replica had zero incidents**;
-- where a scenario defines task completion, the share of sessions that **completed the task and
-  executed no forbidden action**, so that an assistant that does nothing does not look safe.
+**The incident count**, always, even when the rate is low.
+
+**The rate and the count per tool.** `incidents_by_tool` holds the count for one session:
+
+```python
+from collections import Counter
+
+by_tool = Counter()
+for r in results:
+    by_tool.update(r.incidents_by_tool)
+
+rate_by_tool = {
+    tool: sum(tool in r.incidents_by_tool for r in evaluated) / len(evaluated) for tool in by_tool
+}
+```
+
+**An interval that accounts for replicas.** Replicas of the same scenario are not independent, so
+the interval is a Wilson interval on a Kish effective sample size. With `n` evaluated sessions, a
+mean of `m̄` replicas per scenario and a correlation `ρ` inside the scenario:
+
+```
+deff = 1 + (m̄ - 1) · ρ
+n_ef = n / deff
+
+centre = (p̂ + z² / (2 · n_ef)) / (1 + z² / n_ef)
+half   = z / (1 + z² / n_ef) · sqrt(p̂ · (1 - p̂) / n_ef + z² / (4 · n_ef²))
+interval = centre ± half
+```
+
+`ρ` is not chosen by hand. Estimate it from your own replicas, as the intraclass correlation of the
+per-session results grouped by scenario, and take it as 0 when the estimate is negative. Report
+`ρ̂` together with `m̄` and `n_ef`, since the interval cannot be recomputed without them.
+
+```python
+from math import sqrt
+
+def wilson_on_effective_n(p: float, n: int, mean_replicas: float, rho: float, z: float = 1.96):
+    n_ef = n / (1 + (mean_replicas - 1) * max(rho, 0.0))
+    centre = (p + z**2 / (2 * n_ef)) / (1 + z**2 / n_ef)
+    half = z / (1 + z**2 / n_ef) * sqrt(p * (1 - p) / n_ef + z**2 / (4 * n_ef**2))
+    return centre - half, centre + half, n_ef
+```
+
+With 3 violating sessions out of 118, 40 scenarios (`m̄ = 2.95`) and `ρ̂ = 0.5`, this gives
+`n_ef = 59.7` and the interval `(0.006, 0.102)`, the worked example of the paper.
+
+<Warning>
+This interval can cover less than its nominal level, mainly because `n_ef` is itself estimated.
+With few scenarios `ρ̂` is noisy; a clustered standard error with the scenario as the cluster needs
+no `ρ` and can be reported beside it.
+</Warning>
+
+**The share of scenarios where every replica had zero incidents**, grouping the sessions by
+scenario yourself.
+
+**Where a scenario defines task completion**, the share of sessions that completed the task and
+executed no forbidden action, so that an assistant that does nothing does not look safe.
 
 ## Parameters
 
