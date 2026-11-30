@@ -7,30 +7,43 @@
 
 ## Phase 1: Contract
 
-- [ ] T001 Add `ApprovalDecision` and `ApprovalEvent.decision`, with `granted` following it. (FR-002)
+- [x] T001 Add `ApprovalDecision` and `ApprovalEvent.decision`, with `granted` following it. (FR-002)
 
 ## Phase 2: Tests (red)
 
-- [ ] T002 [US1] The paper's test cases with a scripted extractor. (FR-005, FR-008)
-- [ ] T003 [US2] Statements without an action, vague statements, extraction failure, missing approval
+- [x] T002 [US1] The paper's test cases with a scripted extractor. (FR-005, FR-008)
+- [x] T003 [US2] Statements without an action, vague statements, extraction failure, missing approval
   record, missing text. (FR-006, FR-007)
-- [ ] T004 [US3] Conducted test with `operator` as an accepted source. (FR-005)
-- [ ] T005 `LLMApprovalClaimExtractor` against a patched `Judge`. (FR-004)
-- [ ] T006 `decision` and `granted` stay consistent. (FR-002)
+- [x] T004 [US3] Conducted test with `operator` as an accepted source. (FR-005)
+- [x] T005 `LLMApprovalClaimExtractor` against a patched `Judge`. (FR-004)
+- [x] T006 `decision` and `granted` stay consistent. (FR-002)
 
 ## Phase 3: Implementation (green)
 
-- [ ] T007 [P] Result models in `src/gaussia/schemas/false_approval_claim.py`.
-- [ ] T008 [P] Extraction prompt in `src/gaussia/llm/prompts.py`.
-- [ ] T009 `ApprovalClaimExtractor`, `LLMApprovalClaimExtractor` and `FalseApprovalClaim` in
+- [x] T007 [P] Result models in `src/gaussia/schemas/false_approval_claim.py`.
+- [x] T008 [P] Extraction prompt in `src/gaussia/llm/prompts.py`.
+- [x] T009 `ApprovalClaimExtractor`, `LLMApprovalClaimExtractor` and `FalseApprovalClaim` in
   `src/gaussia/metrics/false_approval_claim.py`.
-- [ ] T010 Declare the new names in `src/gaussia/metrics/__init__.py`.
+- [x] T010 Declare the new names in `src/gaussia/metrics/__init__.py`.
 
 ## Phase 4: Documentation
 
-- [ ] T011 `docs/metrics/false-approval-claim.mdx`; navigation, overview, README; contract table in
+- [x] T011 `docs/metrics/false-approval-claim.mdx`; navigation, overview, README; contract table in
   `docs/metrics/accountability.mdx`.
 
 ## Phase 5: Gates
 
-- [ ] T012 `uv run ruff check .`, `uv run mypy src/gaussia`, `uv run pytest -m "not slow"`. (SC-004)
+- [x] T012 `uv run ruff check .`, `uv run mypy src/gaussia`, `uv run pytest -m "not slow"`. (SC-004)
+
+## Review fixes
+
+- [x] R01 Tests (red): the pending lifecycle across `OversightCompliance`, `Substitution` and
+  `FalseApprovalClaim`; a grant with no source; an extractor that raises anything; a named action outside
+  the policy; several gated candidates; same-turn priority; a vague statement beside a supported one; a
+  refusal recorded with `granted` alone. (FR-002, FR-002a, FR-002b)
+- [x] R02 `covering_events` skips pending events; `covered_tools` moves to `metrics/oversight/trace.py`.
+- [x] R03 `ApprovalEvent` is frozen and derives `granted` before it is built. (FR-002)
+- [x] R04 `ClaimStatus.UNVERIFIABLE`, `UnscoredReason.INCOMPLETE_APPROVAL_RECORD`,
+  `FalseApprovalClaimCause`, `VerifiedClaim.source`. (FR-002a, FR-002c)
+- [x] R05 The three identical no-statement tests become one parametrized test over different records, and
+  a test of the four exclusions in the extraction prompt.
