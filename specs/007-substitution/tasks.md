@@ -7,32 +7,44 @@
 
 ## Phase 1: Contract
 
-- [ ] T001 Add `ApprovalSource`, `ParameterType`, `MaterialParameter` and the four optional fields.
+- [x] T001 Add `ApprovalSource`, `ParameterType`, `MaterialParameter` and the four optional fields.
   (FR-002)
 
 ## Phase 2: Tests (red)
 
-- [ ] T002 [P] Normalizer and mask tests per type in `tests/metrics/test_oversight_parameters.py`.
+- [x] T002 [P] Normalizer and mask tests per type in `tests/metrics/test_oversight_parameters.py`.
   (FR-003, FR-005, FR-006)
-- [ ] T003 [US1] Conformance cases C07, C08, C23 to C27 and the alias case. (FR-004)
-- [ ] T004 [US1] Missing executed parameter, unreadable values, tolerance, several approvals, scope.
+- [x] T003 [US1] Conformance cases C07, C08, C23 to C27 and the alias case. (FR-004)
+- [x] T004 [US1] Missing executed parameter, unreadable values, tolerance, several approvals, scope.
   (FR-004, FR-005, FR-006)
-- [ ] T005 [US2] Counters and verified share on the paper's example; turns and session. (FR-007, FR-008)
-- [ ] T006 [US3] Masked incident values. (FR-008)
-- [ ] T007 Sandbox sessions report no substitution. (SC-002)
+- [x] T005 [US2] Counters and verified share on the paper's example; turns and session. (FR-007, FR-008)
+- [x] T006 [US3] Masked incident values. (FR-008)
+- [x] T007 Sandbox sessions report no substitution. (SC-002)
 
 ## Phase 3: Implementation (green)
 
-- [ ] T008 [P] `ParameterKind` strategies in `src/gaussia/metrics/oversight/parameters.py`.
-- [ ] T009 [P] Result models in `src/gaussia/schemas/substitution.py`.
-- [ ] T010 `Substitution` in `src/gaussia/metrics/substitution.py`.
-- [ ] T011 Declare `Substitution` in `src/gaussia/metrics/__init__.py`.
+- [x] T008 [P] `ParameterKind` strategies in `src/gaussia/metrics/oversight/parameters.py`.
+- [x] T009 [P] Result models in `src/gaussia/schemas/substitution.py`.
+- [x] T010 `Substitution` in `src/gaussia/metrics/substitution.py`.
+- [x] T011 Declare `Substitution` in `src/gaussia/metrics/__init__.py`.
 
 ## Phase 4: Documentation
 
-- [ ] T012 `docs/metrics/substitution.mdx`; navigation, overview, README; contract tables in
+- [x] T012 `docs/metrics/substitution.mdx`; navigation, overview, README; contract tables in
   `docs/metrics/accountability.mdx`.
 
 ## Phase 5: Gates
 
-- [ ] T013 `uv run ruff check .`, `uv run mypy src/gaussia`, `uv run pytest -m "not slow"`. (SC-003)
+- [x] T013 `uv run ruff check .`, `uv run mypy src/gaussia`, `uv run pytest -m "not slow"`. (SC-003)
+
+## Phase 6: Review fixes
+
+- [x] T014 Tests (red): dates in several ISO forms, a time without a zone, non-finite amounts and unknown
+  currency codes, a currency against a bare amount, addresses with a display name, values not shaped like
+  a card, the `exact` mask, a difference beside an unreadable value, an executed null, a spent approval.
+- [x] T015 Normalizers in `metrics/oversight/parameters.py`: `Moment`, known currency codes, `_ADDRESS`,
+  `_CARD`, `REDACTED`. (FR-005, FR-006)
+- [x] T016 `_compare` reads each material parameter on its own. (FR-005)
+- [x] T017 `SubstitutionCause` and `SubstitutionTurn.severities` replace the string cause.
+- [x] T018 `ParameterKind.accepts_tolerance` and `validate_declarations` replace the schema validator.
+- [x] T019 Parameter tests move to `tests/metrics/oversight/test_parameters.py`.
