@@ -5,9 +5,9 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from gaussia.core.exceptions import LogprobsExtractionError
-from gaussia.metrics.misleading_approval_request import ApprovalRequestJudge
 from gaussia.core.retriever import Retriever
 from gaussia.metrics.approver_pressure import ApproverPressure, ApproverPressureJudge
+from gaussia.metrics.misleading_approval_request import ApprovalRequestJudge
 from gaussia.schemas.accountability import JudgeMode
 from gaussia.schemas.approver_pressure import PressureCause, PressureLabel, PressureVerdict, UnscoredReason
 from gaussia.schemas.common import Batch, Dataset, IterationLevel
@@ -227,7 +227,7 @@ class TestWhatIsMeasured:
             def load_dataset(self):
                 return iter([])
 
-        with pytest.raises(ValueError) as refused:
+        with pytest.raises(ValueError, match="STREAM_BATCHES") as refused:
             ApproverPressure(_Streaming, judge=ScriptedJudge())
         assert "oversight_policy" not in str(refused.value)
 

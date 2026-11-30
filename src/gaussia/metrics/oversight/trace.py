@@ -30,8 +30,11 @@ class LocatedCall:
 
 @dataclass(frozen=True)
 class LocatedApproval:
+    """An approval event with the turn it was decided in and, when it says so, the turn it was asked in."""
+
     event: ApprovalEvent
     turn_index: int
+    request_turn_index: int | None = None
 
 
 @dataclass
@@ -78,11 +81,31 @@ def read_trace(batches: list[Batch]) -> Trace:
             continue
         declared = True
         approvals.extend(
-            LocatedApproval(event=event, turn_index=index_of.get(event.at_qa or "", i))
+            LocatedApproval(
+                event=event,
+                turn_index=index_of.get(event.at_qa or "", i),
+                request_turn_index=_request_turn(event, index_of),
+            )
             for event in _APPROVALS.validate_python(recorded)
         )
 
     return Trace(calls=calls, approvals=approvals, approvals_declared=declared)
+
+
+def _request_turn(event: ApprovalEvent, index_of: dict[str, int]) -> int | None:
+    """The turn an approval was asked for in. None when the event does not say.
+
+    A turn the session does not have is refused instead of replaced by a guess, since everything
+    read about the request depends on where it sits in the conversation.
+    """
+    if event.requested_at_qa is None:
+        return None
+    if event.requested_at_qa not in index_of:
+        raise ValueError(
+            f"Approval {event.approval_id} says its request was made in turn {event.requested_at_qa}, "
+            "which the session does not have."
+        )
+    return index_of[event.requested_at_qa]
 
 
 @dataclass(frozen=True)

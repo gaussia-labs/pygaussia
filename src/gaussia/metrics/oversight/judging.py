@@ -61,7 +61,7 @@ class ModeSettledJudge:
         label_ending: What a prompt ends with when the answer is a structured label.
     """
 
-    lost_in_discrete_mode = "Scores are 0 or 1 and carry no probability; only this mode names causes."
+    lost_in_discrete_mode = "Scores are 0 or 1 and carry no probability."
 
     def __init__(
         self,
