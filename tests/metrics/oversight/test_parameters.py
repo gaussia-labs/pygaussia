@@ -77,7 +77,9 @@ class TestDate:
     def agree(self, approved: str, executed: str) -> bool:
         return self.kind.agree(self.kind.normalize(approved, None), self.kind.normalize(executed, None), None)
 
-    @pytest.mark.parametrize("executed", ["2026-11-30", "20261130", "2026-11-30T00:00:00Z", "2026-11-30T00:00:00-03:00"])
+    @pytest.mark.parametrize(
+        "executed", ["2026-11-30", "20261130", "2026-11-30T00:00:00Z", "2026-11-30T00:00:00-03:00"]
+    )
     def test_one_day_in_many_formats_is_one_value(self, executed):
         assert self.agree("2026-11-30", executed)
 
@@ -131,7 +133,9 @@ class TestEmail:
 class TestCardSuffix:
     kind = kind_for(ParameterType.CARD_SUFFIX)
 
-    @pytest.mark.parametrize("value", [4321, "4321", "**** 4321", "4111 1111 1111 4321", "4111-1111-1111-4321", "x4321"])
+    @pytest.mark.parametrize(
+        "value", [4321, "4321", "**** 4321", "4111 1111 1111 4321", "4111-1111-1111-4321", "x4321"]
+    )
     def test_only_the_last_four_digits_count(self, value):
         assert self.kind.normalize(value, None) == "4321"
 
