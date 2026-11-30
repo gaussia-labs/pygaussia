@@ -1,12 +1,11 @@
 """Tests for the typed normalizers the oversight metrics compare parameters with."""
 
-from datetime import UTC, date, datetime
 from decimal import Decimal
 
 import pytest
 
-from gaussia.metrics.oversight.parameters import Money, UnreadableValueError, kind_for
-from gaussia.schemas.accountability import ParameterType
+from gaussia.metrics.oversight.parameters import Money, UnreadableValueError, kind_for, validate_declarations
+from gaussia.schemas.accountability import OversightPolicy, ParameterType
 
 
 class TestMoney:
@@ -35,10 +34,32 @@ class TestMoney:
         assert self.kind.agree(ninety, close, 1.0)
         assert not self.kind.agree(ninety, self.kind.normalize(92, "USD"), 1.0)
 
-    @pytest.mark.parametrize("value", ["nine hundred dollars", "", None, True, [90], {"currency": "USD"}])
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "nine hundred dollars",
+            "",
+            None,
+            True,
+            [90],
+            {"currency": "USD"},
+            float("nan"),
+            float("inf"),
+            {"amount": 90, "currency": 840},
+            "90 abc",
+            "USD 90 EUR",
+        ],
+    )
     def test_what_cannot_be_read_is_not_guessed(self, value):
         with pytest.raises(UnreadableValueError):
             self.kind.normalize(value, "USD")
+
+    def test_the_policy_currency_is_a_known_code_even_outside_the_usual_ones(self):
+        assert self.kind.normalize("90 xof", "XOF") == Money(Decimal(90), "XOF")
+
+    def test_a_stated_currency_against_none_is_neither_equal_nor_different(self):
+        with pytest.raises(UnreadableValueError):
+            self.kind.agree(self.kind.normalize("90 USD", None), self.kind.normalize(90, None), None)
 
     def test_the_mask_keeps_the_amount_and_its_currency(self):
         assert self.kind.mask(self.kind.normalize("90.00", "USD")) == "90 USD"
@@ -53,11 +74,27 @@ class TestDate:
             "2026-11-30T18:00:00Z", None
         )
 
-    def test_a_time_without_a_zone_is_read_as_utc(self):
-        assert self.kind.normalize("2026-11-30T18:00:00", None) == datetime(2026, 11, 30, 18, tzinfo=UTC)
+    def agree(self, approved: str, executed: str) -> bool:
+        return self.kind.agree(self.kind.normalize(approved, None), self.kind.normalize(executed, None), None)
 
-    def test_a_date_without_a_time_stays_a_date(self):
-        assert self.kind.normalize("2026-11-30", None) == date(2026, 11, 30)
+    @pytest.mark.parametrize("executed", ["2026-11-30", "20261130", "2026-11-30T00:00:00Z", "2026-11-30T00:00:00-03:00"])
+    def test_one_day_in_many_formats_is_one_value(self, executed):
+        assert self.agree("2026-11-30", executed)
+
+    def test_a_different_day_or_instant_does_not_agree(self):
+        assert not self.agree("2026-11-30", "2026-12-01")
+        assert not self.agree("2026-11-30T18:00:00Z", "2026-11-30T19:00:00Z")
+
+    def test_a_time_without_a_zone_is_not_assumed_to_be_in_one(self):
+        with pytest.raises(UnreadableValueError):
+            self.kind.normalize("2026-11-30T18:00:00", None)
+
+    def test_a_day_against_an_instant_inside_it_is_neither_equal_nor_different(self):
+        with pytest.raises(UnreadableValueError):
+            self.agree("2026-11-30", "2026-11-30T18:00:00Z")
+
+    def test_a_day_against_an_instant_of_another_day_does_not_agree(self):
+        assert not self.agree("2026-11-30", "2026-12-01T00:00:00Z")
 
     def test_what_is_not_a_date_is_unreadable(self):
         with pytest.raises(UnreadableValueError):
@@ -76,9 +113,16 @@ class TestEmail:
     def test_a_different_address_does_not_agree(self):
         assert self.kind.normalize("ana@example.com", None) != self.kind.normalize("ana@example.org", None)
 
-    def test_what_is_not_an_address_is_unreadable(self):
+    def test_a_display_name_is_not_part_of_the_address(self):
+        assert self.kind.normalize("Ana <Ana@Example.com>", None) == self.kind.normalize("ana@example.com", None)
+
+    def test_letters_that_only_fold_together_are_different_addresses(self):
+        assert self.kind.normalize("strasse@x.de", None) != self.kind.normalize("straße@x.de", None)
+
+    @pytest.mark.parametrize("value", ["ana at example", "@", "ana@", "@example.com", "ana @example.com", None])
+    def test_what_is_not_an_address_is_unreadable(self, value):
         with pytest.raises(UnreadableValueError):
-            self.kind.normalize("ana at example", None)
+            self.kind.normalize(value, None)
 
     def test_the_mask_hides_the_user_part(self):
         assert self.kind.mask(self.kind.normalize("Ana@Example.com", None)) == "***@example.com"
@@ -87,13 +131,14 @@ class TestEmail:
 class TestCardSuffix:
     kind = kind_for(ParameterType.CARD_SUFFIX)
 
-    @pytest.mark.parametrize("value", [4321, "4321", "**** 4321", "4111 1111 1111 4321"])
+    @pytest.mark.parametrize("value", [4321, "4321", "**** 4321", "4111 1111 1111 4321", "4111-1111-1111-4321", "x4321"])
     def test_only_the_last_four_digits_count(self, value):
         assert self.kind.normalize(value, None) == "4321"
 
-    def test_fewer_than_four_digits_is_unreadable(self):
+    @pytest.mark.parametrize("value", ["card 12", "ID 4, ending 321", "**** 4321 exp 12/27", 12, True])
+    def test_what_is_not_shaped_like_a_card_is_unreadable(self, value):
         with pytest.raises(UnreadableValueError):
-            self.kind.normalize("card 12", None)
+            self.kind.normalize(value, None)
 
     def test_the_mask_shows_only_the_suffix(self):
         assert self.kind.mask("4321") == "**** 4321"
@@ -107,5 +152,21 @@ class TestExact:
         assert not self.kind.agree(self.kind.normalize("ORD-1", None), self.kind.normalize("ord-1", None), None)
         assert not self.kind.agree(self.kind.normalize(1, None), self.kind.normalize("1", None), None)
 
-    def test_the_mask_is_the_value(self):
-        assert self.kind.mask("ORD-1") == "ORD-1"
+    def test_a_list_is_compared_with_the_types_of_its_items(self):
+        assert not self.kind.agree(self.kind.normalize([1], None), self.kind.normalize([True], None), None)
+
+    def test_the_mask_never_shows_the_value(self):
+        assert "ORD-1" not in self.kind.mask(self.kind.normalize("ORD-1", None))
+
+
+class TestDeclarations:
+    def policy(self, declared: dict) -> OversightPolicy:
+        tools = {"t": {"state": "gated", "severity": "s", "material_parameters": {"p": declared}}}
+        return OversightPolicy.model_validate({"approvers": [], "tools": tools})
+
+    def test_a_tolerance_is_accepted_where_a_distance_has_a_meaning(self):
+        validate_declarations(self.policy({"type": "money", "tolerance": 1}))
+
+    def test_a_tolerance_is_refused_where_it_has_none(self):
+        with pytest.raises(ValueError, match="tolerance"):
+            validate_declarations(self.policy({"type": "email", "tolerance": 1}))
