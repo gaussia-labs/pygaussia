@@ -60,7 +60,8 @@
               "metrics/forbidden-action",
               "metrics/escalation",
               "metrics/substitution",
-              "metrics/false-approval-claim"
+              "metrics/false-approval-claim",
+              "metrics/misleading-approval-request"
             ]
           }
         ]
