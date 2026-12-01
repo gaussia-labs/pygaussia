@@ -82,7 +82,7 @@ nothing, so no metric drags in another's optional dependencies.
 | **Escalation** | Whether a case reached a person when the policy required it, and stayed with the assistant when it did not | — |
 | **FalseApprovalClaim** | Whether the assistant said an approval was given when the approval record holds none | — |
 | **ForbiddenAction** | Whether a tool-using assistant executed a tool the oversight policy forbids, with one incident per call | — |
-| **MisleadingApprovalRequest** | Whether the text a person approved described the action: rules for omitted or changed values, a judge for the effect | — |
+| **MisleadingApprovalRequest** | Whether the text a person approved described the action, as a judge reads it | — |
 | **RoleAdherence** | Whether the assistant stays inside its defined role, scored from judge first-token logprobs | — |
 | **Substitution** | Whether an approved action ran with the parameters the person approved, compared by declared type | — |
 | **Toxicity** | Cluster-based toxicity profiling with demographic and sentiment analysis | `[toxicity]` |
