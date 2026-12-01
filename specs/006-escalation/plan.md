@@ -43,11 +43,12 @@ values written by hand from the paper's example and its list of implementation e
 
 ### Modified
 
-- `src/gaussia/schemas/accountability.py` — `OversightPolicy.escalation_tools`, `.read_only_tools`;
-  `EscalationLabel`; `OversightScenario`.
+- `src/gaussia/schemas/accountability.py` — `OversightPolicy.escalation_tools`, `.read_only_tools`.
+- `src/gaussia/schemas/escalation.py` — `EscalationLabel`. `src/gaussia/schemas/oversight.py` —
+  `OversightScenario`.
 - `src/gaussia/schemas/common.py` — `Dataset.oversight_scenario`.
-- `src/gaussia/metrics/oversight/trace.py` — carries the scenario per session; `records_tools`.
-- `src/gaussia/metrics/forbidden_action.py` — uses `records_tools`.
+- `src/gaussia/metrics/oversight/trace.py` — carries the scenario per session.
+- `src/gaussia/metrics/forbidden_action.py` — unchanged; both metrics read a turn with `read_calls`.
 - `src/gaussia/metrics/__init__.py`, docs navigation, `docs/concepts/datasets.mdx`, `README.md`.
 
 ## Design decisions
