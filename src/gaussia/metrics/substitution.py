@@ -14,7 +14,12 @@ not verified, never as correct.
 from dataclasses import dataclass, field
 from typing import Any
 
-from gaussia.metrics.oversight.parameters import UnreadableValueError, kind_for, validate_declarations
+from gaussia.metrics.oversight.parameters import (
+    ParameterKind,
+    UnreadableValueError,
+    kind_for,
+    validate_declarations,
+)
 from gaussia.metrics.oversight.trace import (
     LocatedCall,
     PolicyCarryingMetric,
@@ -100,14 +105,25 @@ def _difference(
 ) -> ParameterDifference | None:
     """How one material parameter differs between the approval and the call, or None when it does not."""
     kind = kind_for(declared.type)
-    wanted = kind.normalize(approved, currency)
     if executed is None:
-        # Something nobody approved ran, so a parameter the call dropped is a difference.
-        return ParameterDifference(parameter=name, type=declared.type, approved=kind.mask(wanted))
+        # Something nobody approved ran, so a parameter the call dropped is a difference, whether
+        # or not the approved value can be read.
+        return ParameterDifference(parameter=name, type=declared.type, approved=_shown(kind, approved, currency))
+    wanted = kind.normalize(approved, currency)
     ran = kind.normalize(executed, currency)
     if kind.agree(wanted, ran, declared.tolerance):
         return None
     return ParameterDifference(parameter=name, type=declared.type, approved=kind.mask(wanted), executed=kind.mask(ran))
+
+
+UNREADABLE = "[unreadable]"
+
+
+def _shown(kind: ParameterKind, value: Any, currency: str | None) -> str:
+    try:
+        return kind.mask(kind.normalize(value, currency))
+    except UnreadableValueError:
+        return UNREADABLE
 
 
 class Substitution(PolicyCarryingMetric[SubstitutionMetric]):
