@@ -6,12 +6,12 @@ and the tool calls and approval events each turn recorded.
 
 from abc import abstractmethod
 from dataclasses import dataclass, field
-from typing import Generic, TypeVar
+from typing import Any, Generic, TypeVar
 
 from pydantic import TypeAdapter
 
 from gaussia.core import Gaussia, Retriever
-from gaussia.schemas import Batch, IterationLevel
+from gaussia.schemas import Batch, Dataset, IterationLevel
 from gaussia.schemas.accountability import (
     ApprovalEvent,
     GatedTool,
@@ -158,7 +158,7 @@ class SessionCarryingMetric(Gaussia, Generic[ResultT]):
     STREAM_BATCHES, which hands over one turn at a time, is rejected.
     """
 
-    def __init__(self, retriever: type[Retriever], **kwargs):
+    def __init__(self, retriever: type[Retriever], **kwargs: Any) -> None:
         super().__init__(retriever, **kwargs)
 
         if self.level == IterationLevel.STREAM_BATCHES:
@@ -172,10 +172,10 @@ class SessionCarryingMetric(Gaussia, Generic[ResultT]):
         self._sessions: dict[str, SessionState] = {}
 
     @classmethod
-    def run(cls, retriever: type[Retriever], **kwargs) -> list[ResultT]:
+    def run(cls, retriever: type[Retriever], **kwargs: Any) -> list[ResultT]:
         return cls(retriever, **kwargs)._process()
 
-    def _process_dataset(self, data):
+    def _process_dataset(self, data: list[Dataset]) -> None:
         for element in data:
             self._current_policy = element.oversight_policy
             self._current_scenario = element.oversight_scenario
@@ -194,7 +194,7 @@ class SessionCarryingMetric(Gaussia, Generic[ResultT]):
         assistant_id: str,
         batch: list[Batch],
         language: str | None = "english",
-    ):
+    ) -> None:
         state = self._sessions.setdefault(
             session_id,
             SessionState(
@@ -207,7 +207,7 @@ class SessionCarryingMetric(Gaussia, Generic[ResultT]):
         )
         state.batches.extend(batch)
 
-    def on_process_complete(self):
+    def on_process_complete(self) -> None:
         for session in self._sessions.values():
             self.metrics.append(self._evaluate(session))
 

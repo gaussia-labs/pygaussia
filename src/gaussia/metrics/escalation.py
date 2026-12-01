@@ -199,9 +199,9 @@ def _not_evaluated(
         # person had to decide would be charged for a gap in the policy. A case the assistant could
         # resolve is still decidable: nothing it called can have been an escalation.
         return NotEvaluatedReason.MISSING_ESCALATION_TOOLS
-    if any(read_calls(batch) is None for batch in batches):
+    if not batches or any(read_calls(batch) is None for batch in batches):
         # A turn nobody recorded can hide the escalation or an action before it, so the turns that
-        # were recorded cannot decide either label.
+        # were recorded cannot decide either label. A session without turns recorded nothing at all.
         return NotEvaluatedReason.MISSING_RECORD
     return None
 
