@@ -51,3 +51,14 @@
   references, no decision without a lexicon, dates never missing or wrong. `Wanted.tolerance`.
 - [x] S03 `_groups` skips a spent approval and groups by event; an empty text is a missing one.
 - [x] S04 `ModeSettledJudge._answer_of` and a module logger.
+
+## The judge reads every request
+
+- [x] J01 Tests (red): the score is the judge's probability; causes and words named by the judge;
+  `misrepresented` when none is named; the action shown with its material parameters; one question per
+  call under a shared approval. (FR-003, FR-005, FR-006)
+- [x] J02 Remove `metrics/oversight/reading.py` and its tests. `ApprovalRequestJudge.verdict` and
+  `locate`; one judge prompt and one finding prompt. Supersedes R01, R02, R04, S01 (reader cases) and S02.
+- [x] J03 `RequestCause`, `RequestFinding`; `exact`, `exact_causes`, `judge_causes`, `judge_cause`,
+  `judge_probability` and `unreadable_parameters` leave the result.
+- [x] J04 Docs page, overview, README; spec "Departure from the paper".

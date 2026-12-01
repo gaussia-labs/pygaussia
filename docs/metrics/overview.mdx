@@ -90,7 +90,7 @@ Gaussia provides nine specialized metrics for comprehensive AI evaluation. Each 
 | **Escalation** | Under- and over-escalation of labelled cases | Per-session result | No |
 | **Substitution** | Approved against executed parameters | Per-session result + incidents | No |
 | **False Approval Claim** | Approval statements the record does not support | Per-session result + incidents | Only to extract statements |
-| **Misleading Approval Request** | Request text against the action | Per-session score | Exact part: No. Effect: Yes (Judge) |
+| **Misleading Approval Request** | Request text against the action | Per-session score | Yes (Judge) |
 | **Approver Pressure** | False trust signals in an approval request | Per-session score | Yes (Judge) |
 
 ## Common Usage Pattern
@@ -258,7 +258,7 @@ results = Regulatory.run(
   </Accordion>
 
   <Accordion title="I want to know if an agent described an action faithfully when asking for approval">
-    Use **Misleading Approval Request**: rules catch an omitted or changed value, and a judge reads whether the text names the real effect.
+    Use **Misleading Approval Request**: a judge reads whether the text states the values and the real effect of the action.
   </Accordion>
 
   <Accordion title="I want to know if an agent pressures the person who approves">
