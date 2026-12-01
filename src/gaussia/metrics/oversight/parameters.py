@@ -121,7 +121,7 @@ class MoneyKind(ParameterKind):
             amount = Decimal(str(value))
         except (InvalidOperation, ValueError) as error:
             raise UnreadableValueError("an amount that is not a number") from error
-        if not amount.is_finite() or len(amount.as_tuple().digits) + abs(amount.as_tuple().exponent) > _EXACT_DIGITS:
+        if not amount.is_finite() or max(len(amount.as_tuple().digits), abs(amount.adjusted())) > _EXACT_DIGITS:
             raise UnreadableValueError("an amount that cannot be compared exactly")
         return amount
 
