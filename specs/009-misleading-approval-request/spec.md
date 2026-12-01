@@ -80,10 +80,13 @@
 - **FR-002**: `ApprovalEvent` MUST accept `request_text`, `request_author` and `requested_at_qa`.
 - **FR-003**: Each parameter type MUST be read from a text by its own `ParameterReader`, which MUST say
   whether the text states the expected value, states a different one, omits it, or cannot be read.
-- **FR-004**: A reader MUST report a different value or an omission only when it is certain, and
-  unreadable otherwise, so that an exact cause is never produced by a guess. A faithful request MUST NOT
-  receive an exact cause because of its number format, its currency notation, a second number, or its
-  language.
+- **FR-004**: A reader MUST report a different value or an omission only in the plain cases, and
+  unreadable otherwise. A faithful request MUST NOT receive an exact cause because of its number format,
+  its currency notation, a second number, a magnitude suffix, a quantity word, a declared tolerance, a
+  second date, or its language. A reader MUST decide nothing in a language without a lexicon, and MUST
+  never report a date as missing or wrong.
+- **FR-004a**: A request with an empty text MUST be read as one without its text. A call under an approval
+  already spent MUST NOT be read. Two events recorded under one id MUST each be read with its own text.
 - **FR-005**: The exact part MUST use no model. An exact cause MUST give score 1.
 - **FR-006**: The judge MUST be asked once per pair that applies, in the mode fixed at startup, and once
   more for the misleading words when a probability without a quote reaches the threshold. A judge that
