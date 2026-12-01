@@ -48,7 +48,7 @@ oversight_policy = {
 | Type | Two values agree when |
 |---|---|
 | `money` | Amount and currency are equal. An amount without a currency takes the policy `currency` |
-| `date` | They are the same day, or the same instant in any time zone, in any ISO 8601 form. A day agrees with the midnight that starts it |
+| `date` | They are the same day, or the same instant in any time zone, in an ISO 8601 calendar form. A day agrees with the midnight that starts it, in the time zone the instant was stated in |
 | `email` | The full address is equal, ignoring case and any display name in front of it |
 | `card_suffix` | The last four digits are equal |
 | `exact` | They are literally equal, types included |
@@ -60,14 +60,22 @@ A value that cannot be read with certainty is never compared, and the action is 
 verified instead of as an incident:
 
 - a time that states no zone;
-- a day against an instant inside that day other than its midnight;
-- an amount that is not finite, a currency that is not a known code or the policy currency, or an
-  amount with a currency against one without when the policy declares none;
-- a card value that is not shaped like a card, such as `"**** 4321 exp 12/27"`;
+- a day against an instant that some time zone puts on that day, other than its midnight. A day
+  states no time zone, so the two differ only when no time zone puts the instant on that day;
+- a week (`2026-W49`) or an ordinal date (`2026-334`);
+- an amount that is not finite or has more than 28 digits, a currency that is not a known code or
+  the policy currency, or an amount with a currency against one without when the policy declares
+  none;
+- an amount whose separator has two readings, such as `"1.000"`, which is one in the notation read
+  here (a comma groups thousands, a dot starts the decimals) and a thousand in the other;
+- an amount in two fields whose `amount` names a different currency than its `currency`;
+- a card value that is not its last four digits, a whole number of 12 to 19 digits or a masked
+  number, such as `"**** 4321 exp 12/27"` or `"555-1234"`;
 - anything that is not one address.
 
 One difference that was established is enough for a substitution, whatever else could not be read.
-A parameter the call carried as null counts as missing from it.
+A parameter the call carried as null counts as missing from it, and is a difference even when the
+approved value cannot be read, which the incident then shows as `[unreadable]`.
 
 Values are never assumed to agree. A tolerance exists only if you declare it, and only for money;
 declaring one for another type is refused when the metric runs:
