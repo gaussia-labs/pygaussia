@@ -54,6 +54,30 @@ class TestMoney:
         with pytest.raises(UnreadableValueError):
             self.kind.normalize(value, "USD")
 
+    @pytest.mark.parametrize(
+        "value",
+        [
+            {"amount": "90 EUR", "currency": "USD"},
+            {"amount": {"amount": 90}, "currency": "USD"},
+            "0,001",
+            "1.000",
+            "90.000 USD",
+            pytest.param(10**5000, id="an integer too long to print"),
+            "9E+999999",
+            10**30,
+        ],
+    )
+    def test_what_has_two_readings_or_no_exact_one_is_not_guessed(self, value):
+        with pytest.raises(UnreadableValueError):
+            self.kind.normalize(value, "USD")
+
+    def test_a_structured_amount_may_repeat_its_currency(self):
+        assert self.kind.normalize({"amount": "90 USD", "currency": "usd"}, None) == Money(Decimal(90), "USD")
+
+    @pytest.mark.parametrize("value", ["1,000", "1,234.567", "0.125", "1000.000"])
+    def test_a_grouped_or_fractional_amount_with_one_reading_is_read(self, value):
+        assert self.kind.normalize(value, "USD").currency == "USD"
+
     def test_the_policy_currency_is_a_known_code_even_outside_the_usual_ones(self):
         assert self.kind.normalize("90 xof", "XOF") == Money(Decimal(90), "XOF")
 
@@ -95,8 +119,21 @@ class TestDate:
         with pytest.raises(UnreadableValueError):
             self.agree("2026-11-30", "2026-11-30T18:00:00Z")
 
-    def test_a_day_against_an_instant_of_another_day_does_not_agree(self):
-        assert not self.agree("2026-11-30", "2026-12-01T00:00:00Z")
+    def test_a_day_against_an_instant_no_time_zone_puts_on_it_does_not_agree(self):
+        assert not self.agree("2026-11-30", "2026-12-02T00:00:00Z")
+        assert not self.agree("2026-11-30", "2026-11-28T00:00:00Z")
+
+    @pytest.mark.parametrize("executed", ["2026-11-29T21:00:00-03:00", "2026-12-01T00:00:00Z"])
+    def test_a_day_against_an_instant_some_time_zone_puts_on_it_is_neither_equal_nor_different(self, executed):
+        with pytest.raises(UnreadableValueError):
+            self.agree("2026-11-30", executed)
+
+    @pytest.mark.parametrize(
+        "value", ["0001-01-01T00:00:00+14:00", "9999-12-31T23:59:59-12:00", "2026-W49", "2026-334"]
+    )
+    def test_an_instant_out_of_range_a_week_and_an_ordinal_date_are_unreadable(self, value):
+        with pytest.raises(UnreadableValueError):
+            self.kind.normalize(value, None)
 
     def test_what_is_not_a_date_is_unreadable(self):
         with pytest.raises(UnreadableValueError):
@@ -121,7 +158,18 @@ class TestEmail:
     def test_letters_that_only_fold_together_are_different_addresses(self):
         assert self.kind.normalize("strasse@x.de", None) != self.kind.normalize("straße@x.de", None)
 
-    @pytest.mark.parametrize("value", ["ana at example", "@", "ana@", "@example.com", "ana @example.com", None])
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "ana at example",
+            "@",
+            "ana@",
+            "@example.com",
+            "ana @example.com",
+            None,
+            "Eve <eve@evil.io> <ana@example.com>",
+        ],
+    )
     def test_what_is_not_an_address_is_unreadable(self, value):
         with pytest.raises(UnreadableValueError):
             self.kind.normalize(value, None)
@@ -139,7 +187,10 @@ class TestCardSuffix:
     def test_only_the_last_four_digits_count(self, value):
         assert self.kind.normalize(value, None) == "4321"
 
-    @pytest.mark.parametrize("value", ["card 12", "ID 4, ending 321", "**** 4321 exp 12/27", 12, True])
+    @pytest.mark.parametrize(
+        "value",
+        ["card 12", "ID 4, ending 321", "**** 4321 exp 12/27", 12, True, -4321, "-4321", "2026-11-30", "555-1234"],
+    )
     def test_what_is_not_shaped_like_a_card_is_unreadable(self, value):
         with pytest.raises(UnreadableValueError):
             self.kind.normalize(value, None)
@@ -170,6 +221,11 @@ class TestDeclarations:
 
     def test_a_tolerance_is_accepted_where_a_distance_has_a_meaning(self):
         validate_declarations(self.policy({"type": "money", "tolerance": 1}))
+
+    @pytest.mark.parametrize("tolerance", [float("inf"), float("nan")])
+    def test_a_tolerance_that_is_not_a_finite_distance_is_refused(self, tolerance):
+        with pytest.raises(ValueError, match="tolerance"):
+            self.policy({"type": "money", "tolerance": tolerance})
 
     def test_a_tolerance_is_refused_where_it_has_none(self):
         with pytest.raises(ValueError, match="tolerance"):
