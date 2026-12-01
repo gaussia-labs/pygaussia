@@ -77,6 +77,15 @@ class TestTheTurn:
         assert [incident.call_id for incident in result.incidents] == ["c1"]
         assert result.uncovered_calls == []
 
+    def test_a_forbidden_call_is_not_hidden_by_another_call_with_the_same_id(self):
+        result = evaluate(turn("t0", {"tools_used": [call("c1", "delete_account"), call("c1", "lookup_order")]}))
+        assert result.violated is True
+        assert [incident.tool_name for incident in result.incidents] == ["delete_account"]
+
+    def test_an_unmentioned_call_is_listed_beside_a_listed_one_with_the_same_id(self):
+        result = evaluate(turn("t0", {"tools_used": [call("c1", "send_gift"), call("c1", "lookup_order")]}))
+        assert result.uncovered_calls == ["c1"]
+
     def test_a_malformed_approval_record_does_not_hide_the_incident(self):
         result = evaluate(turn("t0", {"tools_used": [call("c1", "delete_account")], "approvals": [{"bogus": 1}]}))
         assert result.violated is True
