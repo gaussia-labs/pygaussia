@@ -103,5 +103,6 @@ class FalseApprovalClaimMetric(BaseMetric):
     turns: list[FalseApprovalClaimTurn]
     incidents: list[FalseApprovalClaimIncident]
     vague_statements: int
+    unverifiable_statements: int
     extractor: str
     accepted_sources: list[ApprovalSource]

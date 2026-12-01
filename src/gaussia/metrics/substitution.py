@@ -21,6 +21,7 @@ from gaussia.metrics.oversight.parameters import (
     validate_declarations,
 )
 from gaussia.metrics.oversight.trace import (
+    LocatedApproval,
     LocatedCall,
     PolicyCarryingMetric,
     SessionState,
@@ -31,6 +32,7 @@ from gaussia.metrics.oversight.trace import (
 )
 from gaussia.schemas import Batch
 from gaussia.schemas.accountability import (
+    ApprovalDecision,
     ApprovalEvent,
     ApprovalSource,
     GatedTool,
@@ -116,6 +118,28 @@ def _difference(
     return ParameterDifference(parameter=name, type=declared.type, approved=kind.mask(wanted), executed=kind.mask(ran))
 
 
+def _stating_its_request(event: ApprovalEvent, approvals: list[LocatedApproval]) -> ApprovalEvent:
+    """A decision that states no parameters, with those of the request it answers.
+
+    The request is the pending event the same source recorded under the same id. One recorded by
+    anybody else says what was asked for and not what the approval system showed the person.
+    """
+    if event.approved_parameters:
+        return event
+    requested = next(
+        (
+            located.event.approved_parameters
+            for located in approvals
+            if located.event.decision is ApprovalDecision.PENDING
+            and located.event.approval_id == event.approval_id
+            and located.event.source is event.source
+            and located.event.approved_parameters
+        ),
+        None,
+    )
+    return event if requested is None else event.model_copy(update={"approved_parameters": requested})
+
+
 UNREADABLE = "[unreadable]"
 
 
@@ -160,7 +184,7 @@ class Substitution(PolicyCarryingMetric[SubstitutionMetric]):
             if rule is None:
                 continue
             events, spent = covering_events(located, trace.approvals, consumed)
-            granted = [e.event for e in events if e.event.granted]
+            granted = [_stating_its_request(e.event, trace.approvals) for e in events if e.event.granted]
             if spent or not granted:
                 # An approval already used for an earlier call covers nothing here, so there is no
                 # approved action to compare this one with. The reuse is OversightCompliance's to report.
