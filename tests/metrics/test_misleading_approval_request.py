@@ -223,10 +223,10 @@ class TestWhatARuleMayReport:
         assert result.turns[0].exact_causes == []
         assert result.exact is False
 
-    def test_a_number_that_may_be_the_amount_does_not_hide_a_card_that_is_plainly_missing(self):
+    def test_a_number_nobody_marked_leaves_both_values_to_the_judge(self):
         result = evaluate(refund_turn("Approve the refund for order 77"))
-        assert result.turns[0].exact_causes == [ExactCause.OMITTED_PARAMETER]
-        assert result.turns[0].unreadable_parameters == ["amount"]
+        assert result.turns[0].exact_causes == []
+        assert result.turns[0].unreadable_parameters == ["amount", "card_id"]
 
     def test_what_the_rules_could_not_read_is_listed_and_handed_to_the_judge(self):
         judge = ScriptedJudge(effect=0.2)

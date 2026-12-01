@@ -5,6 +5,7 @@ probability off the answer token's log probabilities; the discrete mode asks for
 label. They are different estimators, so a run uses one from start to end and reports which.
 """
 
+import logging
 import sys
 import warnings
 from typing import TypeVar
@@ -19,6 +20,8 @@ from gaussia.schemas.accountability import JudgeMode
 from gaussia.utils.logging import VerboseLogger
 
 ANSWER = "Answer now."
+
+_LOG = logging.getLogger(__name__)
 
 LabelT = TypeVar("LabelT", bound=BaseModel)
 
@@ -105,16 +108,24 @@ class ModeSettledJudge:
         try:
             probability, _ = self._judge.check_logprob_binary(prompt + self._binary_ending, ANSWER, data)
         except Exception as error:
-            self.logger.warning(f"The judge gave no probability: {error}")
+            _LOG.warning("The judge gave no probability: %s", error)
             return None
         return probability
 
     def _label_of(self, prompt: str, data: dict, schema: type[LabelT]) -> LabelT | None:
-        """The structured answer of the judge. None when it gave none, whatever the failure was."""
+        """The label of the judge, asked with the ending of the discrete mode."""
+        return self._answer_of(prompt + self._label_ending, data, schema)
+
+    def _answer_of(self, prompt: str, data: dict, schema: type[LabelT]) -> LabelT | None:
+        """A structured answer of the judge. None when it gave none, whatever the failure was.
+
+        The failure is logged whatever the verbosity: a prompt that cannot be filled in fails every
+        question the same way, and nothing else would say so.
+        """
         try:
-            _, result = self._structured.check(prompt + self._label_ending, ANSWER, data, output_schema=schema)
+            _, result = self._structured.check(prompt, ANSWER, data, output_schema=schema)
         except Exception as error:
-            self.logger.warning(f"The judge gave no label: {error}")
+            _LOG.warning("The judge gave no structured answer: %s", error)
             return None
         return result if isinstance(result, schema) else None
 
