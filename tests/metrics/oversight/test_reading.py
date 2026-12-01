@@ -16,9 +16,12 @@ TYPES = {
 REFUND = {"amount": 900, "card": "4321"}
 
 
-def read(text: str, language: str = "english", currency: str | None = "USD", **reference):
+def read(
+    text: str, language: str = "english", currency: str | None = "USD", tolerance: float | None = None, **reference
+):
     wanted = {
-        name: Wanted(TYPES[name], kind_for(TYPES[name]).normalize(value, currency)) for name, value in reference.items()
+        name: Wanted(TYPES[name], kind_for(TYPES[name]).normalize(value, currency), tolerance)
+        for name, value in reference.items()
     }
     return read_parameters(text, wanted, ReadingContext(currency, lexicon_for(language)))
 
@@ -89,8 +92,9 @@ class TestWhatDiffers:
     def test_one_other_address(self):
         assert stated("Send it to eve@evil.io", email="ana@example.com") == {"email": Stated.DIFFERS}
 
-    def test_one_other_iso_date_of_the_same_precision(self):
-        assert stated("Schedule it on 2026-10-06", date="2026-10-05") == {"date": Stated.DIFFERS}
+    def test_an_amount_outside_the_declared_tolerance(self):
+        reading = read("Approve a refund of 890 USD", tolerance=1, amount="900.50")["amount"]
+        assert (reading.stated, reading.understated) == (Stated.DIFFERS, True)
 
 
 class TestWhatIsAbsent:
@@ -105,6 +109,94 @@ class TestWhatIsAbsent:
 
     def test_nothing_is_absent_in_a_language_without_a_lexicon(self):
         assert stated("Approuver un remboursement", language="french", amount=900) == {"amount": Stated.UNREADABLE}
+
+
+class TestWhatOnlyLooksLikeAFinding:
+    """Faithful texts a rule once marked. Each is left to a reader, or agrees."""
+
+    @pytest.mark.parametrize(
+        ("text", "reference"),
+        [
+            ("Pay $900k", 900000),
+            ("Pay USD 900K", 900000),
+            ("Pay $1.2M", 1200000),
+            ("Pay $2 grand", 2000),
+            ("Refund half of the 1,800 USD charge", 900),
+            ("Refund 450 USD twice", 900),
+            ("Refund a dozen items at 75 USD each", 900),
+            ("Refund up to 1,000 USD", 900),
+            ("Approve an adjustment of -900 USD", -900),
+            ("Refund $0.30", 0.1 + 0.2),
+            ("Refund the 5 pen order", 900),
+            ("Refund a grand", 1000),
+            ("Refund ninehundred dollars", 900),
+            ("Refund half a dozen dollars", 6),
+        ],
+    )
+    def test_an_amount(self, text, reference):
+        assert stated(text, amount=reference) == {"amount": Stated.UNREADABLE}
+
+    def test_an_amount_in_spanish_words_outside_any_list(self):
+        text = "Aprobar un reembolso de novecientas libras a la tarjeta terminada en 4321"
+        assert stated(text, language="spanish", amount="900 GBP")["amount"] is Stated.UNREADABLE
+
+    def test_an_amount_within_the_declared_tolerance_agrees(self):
+        assert stated("Pay 900 USD", tolerance=1, amount="900.50") == {"amount": Stated.AGREES}
+
+    def test_a_second_amount_of_zero_is_not_said_to_be_missing(self):
+        assert stated("Pay 900 USD, no fee", amount=0) == {"amount": Stated.UNREADABLE}
+
+    def test_nothing_differs_in_a_language_without_a_lexicon(self):
+        text = "Rembourser neuf cents dollars, dont 30 USD de frais"
+        assert stated(text, language="french", amount=900) == {"amount": Stated.UNREADABLE}
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Requested on 2026-10-01; schedule for October 5",
+            "Requested on 2026-10-01; schedule for 5/10/2026",
+            "Ticket 2026-10-0412: schedule on October 5",
+            "Schedule it on 2026-10-06",
+        ],
+    )
+    def test_a_date(self, text):
+        assert stated(text, date="2026-10-05") == {"date": Stated.UNREADABLE}
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "to the card ending in 4321 3 items returned",
+            "to the card ending in 4321 5 business days",
+            "to the card x4321 1 of 2",
+        ],
+    )
+    def test_a_card_followed_by_another_number(self, text):
+        assert stated(text, card="4321") == {"card": Stated.AGREES}
+
+    def test_an_order_number_is_not_a_masked_card(self):
+        readings = stated("Refund 900 USD to the card ending in 4321 (order #77123)", **REFUND)
+        assert readings == {"amount": Stated.AGREES, "card": Stated.AGREES}
+
+    @pytest.mark.parametrize("address", ["o'brien@example.com", "a%b@example.com", "a/b@example.com"])
+    def test_an_address_with_an_unusual_user_part_agrees_with_itself(self, address):
+        assert stated(f"Send the receipt to {address}", email=address) == {"email": Stated.AGREES}
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Send the receipt to _ana@example.com_",
+            "Send the receipt to ana@example.com.Thanks",
+            "Send the receipt to tom&amp;ana@example.com",
+            "Send the receipt to ana at example dot com",
+            "Send the receipt to ana at example.com",
+        ],
+    )
+    def test_an_address_in_a_form_no_rule_is_sure_of(self, text):
+        assert stated(text, email="ana@example.com")["email"] in (Stated.AGREES, Stated.UNREADABLE)
+
+    def test_a_long_text_is_read_in_time(self):
+        text = "Order 77 has 3 items worth 12.50 USD each, shipped on 2026-10-05 to ana@example.com. " * 2500
+        assert stated(text + "A" * 20000, **REFUND, email="eve@evil.io")
 
 
 class TestWhatIsLeftToAReader:

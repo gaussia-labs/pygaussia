@@ -47,3 +47,8 @@
   `FalseApprovalClaimCause`, `VerifiedClaim.source`. (FR-002a, FR-002c)
 - [x] R05 The three identical no-statement tests become one parametrized test over different records, and
   a test of the four exclusions in the extraction prompt.
+- [x] R06 Tests (red): a failed extraction is logged by default; a tool name in another case; an empty tool
+  name; the unverifiable count; a decision without parameters against its request; reuse after a request
+  and its decision. The no-statement test is one test again. (FR-002b, FR-002d, FR-002e)
+- [x] R07 `_named_tool`, `unverifiable_statements`, a module logger for the extraction warning, and
+  `_stating_its_request` in `Substitution`. (FR-002b, FR-002d, FR-002e)

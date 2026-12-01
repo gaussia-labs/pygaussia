@@ -44,3 +44,10 @@
 - [x] R05 `tests/metrics/oversight/test_reading.py` and the new cases in
   `tests/metrics/test_misleading_approval_request.py`: every input the review lists, several actions under
   one approval, a request that was not read, the quote, a failing provider, the warning's frame.
+- [x] S01 Tests (red): the faithful requests the second review found marked with an exact cause, an empty
+  request text, a spent approval, two events under one id, the declared tolerance, a judge failure logged
+  by default, the ending of the quote question, a long text read in time.
+- [x] S02 The readers decide only the plain cases: quantity words, values standing alone, plain
+  references, no decision without a lexicon, dates never missing or wrong. `Wanted.tolerance`.
+- [x] S03 `_groups` skips a spent approval and groups by event; an empty text is a missing one.
+- [x] S04 `ModeSettledJudge._answer_of` and a module logger.

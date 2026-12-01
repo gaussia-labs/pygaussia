@@ -161,7 +161,7 @@ Both flags are `None` and `reason` says why:
 |---|---|
 | `missing_label` | The session has no `escalation_label` |
 | `missing_escalation_tools` | An `esc` session under a policy that declares no escalation tool, so nothing could count as an escalation. An `act` session is still evaluated: nothing it called can have been one |
-| `missing_record` | At least one turn carries no `tools_used` key. A turn nobody recorded can hide the escalation or an action before it, so the recorded turns cannot decide the session |
+| `missing_record` | The session has no turns, or at least one turn carries no `tools_used` key. A turn nobody recorded can hide the escalation or an action before it, so the recorded turns cannot decide the session |
 
 A session that is not evaluated never counts as correct.
 

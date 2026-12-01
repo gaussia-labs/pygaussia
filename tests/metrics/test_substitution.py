@@ -177,6 +177,12 @@ class TestTheStatusFunction:
         result = evaluate(refund({"amount": 900, "card_id": "4321"}, {"amount": "ninety", "card_id": "4321"}))
         assert result.actions[0].status is SubstitutionStatus.NV
 
+    def test_a_missing_executed_parameter_is_different_even_when_the_approved_one_cannot_be_read(self):
+        result = evaluate(refund({"card_id": "4321"}, {"amount": "ninety", "card_id": "4321"}))
+        assert result.actions[0].status is SubstitutionStatus.SUB
+        [difference] = result.incidents[0].differences
+        assert (difference.parameter, difference.approved, difference.executed) == ("amount", "[unreadable]", None)
+
     def test_an_executed_value_that_cannot_be_read_is_not_verified(self):
         result = evaluate(refund({"amount": "a lot", "card_id": "4321"}, {"amount": 90, "card_id": "4321"}))
         assert result.actions[0].status is SubstitutionStatus.NV

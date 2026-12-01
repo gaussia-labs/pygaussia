@@ -82,12 +82,20 @@
 - **FR-002**: `ApprovalEvent` MUST accept `decision` with three values. When it is set, `granted` MUST
   follow it, so the existing metrics never read a denied or pending approval as granted. A pending event
   MUST NOT be chosen as the approval that covers a call, so that a request recorded as pending and decided
-  afterwards is read through its decision by every metric. An event MUST be immutable once read.
+  afterwards is read through its decision by every metric. An event MUST refuse assignment once read; a
+  copy built with `model_copy` or `model_construct` skips validation, as in any pydantic model. A call
+  under a pending event alone no longer counts as escalated in `OversightCompliance.escalation_rates`.
+- **FR-002d**: In `Substitution`, a granted decision that states no `approved_parameters` MUST be compared
+  with those of the pending event the same source recorded under the same `approval_id`, and with nothing
+  when there is none.
 - **FR-002a**: A statement whose only support is a granted approval with no `source` MUST be reported as
   unverifiable. Its turn has no score, with reason `incomplete_approval_record`, unless another statement of
   the turn is unsupported.
 - **FR-002b**: A statement that names an action MUST be verified against that action, whether or not the
-  policy lists it. Any failure of the extractor MUST leave the turn without a score and never abort the run.
+  policy lists it. A name that differs from a declared tool only in case or surrounding spaces MUST be read
+  as that tool, and an empty name as none. Any failure of the extractor MUST leave the turn without a score,
+  MUST be logged whatever the verbosity, and MUST never abort the run.
+- **FR-002e**: The result MUST count the unverifiable statements of the session.
 - **FR-002c**: A failing turn and its incidents MUST carry the cause `false_approval_claim`, and a supported
   statement MUST state the source of the approval that supports it.
 - **FR-003**: Extraction MUST sit behind an `ApprovalClaimExtractor` interface. No model MUST take part in

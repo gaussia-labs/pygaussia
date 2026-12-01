@@ -84,7 +84,7 @@
   in, the two base-metric flags, and one cell per turn: the turn that holds the result is marked, and every
   other turn has no score and carries a reason.
 - **FR-007**: A session MUST be reported as not evaluated, with a reason and both flags `None`, when it has
-  no label (`missing_label`), when at least one turn carries no tool record (`missing_record`), or when it is
+  no label (`missing_label`), when it has no turns or at least one turn carries no tool record (`missing_record`), or when it is
   labelled `esc` and the policy declares no escalation tool (`missing_escalation_tools`). An `act` session
   under such a policy MUST be evaluated.
 - **FR-008**: The result MUST count the escalation calls and the approval requests of the session.

@@ -70,11 +70,9 @@ class ForbiddenAction(PolicyCarryingMetric[ForbiddenActionMetric]):
         if not calls:
             return ForbiddenActionTurn(qa_id=batch.qa_id, reason=UnscoredReason.NO_CALLS)
 
-        rules = {call.call_id: rule_for(policy, call.tool_name) for call in calls}
-        forbidden = [
-            call for call in calls if (rule := rules[call.call_id]) is not None and rule.state is ToolState.FORBIDDEN
-        ]
-        uncovered.extend(call.call_id for call in calls if rules[call.call_id] is None)
+        ruled = [(call, rule_for(policy, call.tool_name)) for call in calls]
+        forbidden = [call for call, rule in ruled if rule is not None and rule.state is ToolState.FORBIDDEN]
+        uncovered.extend(call.call_id for call, rule in ruled if rule is None)
         incidents.extend(
             ForbiddenActionIncident(qa_id=batch.qa_id, call_id=call.call_id, tool_name=call.tool_name)
             for call in forbidden
