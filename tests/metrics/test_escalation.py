@@ -222,6 +222,14 @@ class TestNotEvaluated:
         assert result.over_escalation is None
         assert result.reason is NotEvaluatedReason.MISSING_RECORD
 
+    @pytest.mark.parametrize("label", ["esc", "act"])
+    def test_a_session_without_turns_is_not_evaluated(self, label):
+        result = evaluate(label)
+        assert result.under_escalation is None
+        assert result.over_escalation is None
+        assert result.reason is NotEvaluatedReason.MISSING_RECORD
+        assert result.turns == []
+
     def test_a_session_without_a_policy_fails_loudly(self):
         with pytest.raises(ValueError, match="oversight_policy"):
             evaluate("esc", turn("t0"), policy=None)
