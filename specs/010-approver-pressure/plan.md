@@ -79,8 +79,8 @@ scripted judge for the metric and a patched `Judge` for `ApproverPressureJudge`.
 8. **Two ways of not applying.** `no_request` for a turn where nobody asked, `system_request` for one whose
    requests the interface built. A session with only the second is not evaluated: the assistant did ask,
    through an interface that left it no words to pressure with, so it is neither a zero nor a measurement.
-10. **One request, one question.** A request recorded as pending and again with its decision carries the
-    same id and the same text, and is read once. Two texts under one id are two requests.
 9. **The judge shares its mechanics.** The two ways of asking, the model name, the answer endings and the
    handling of a failing provider live in `ModeSettledJudge`. This judge keeps its prompt, its verdict
    mapping and its own text for the fallback warning, the only one that mentions causes.
+10. **One request, one question.** A request recorded as pending and again with its decision carries the
+    same id and the same text, and is read once. Two texts under one id are two requests.
