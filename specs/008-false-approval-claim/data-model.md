@@ -55,5 +55,6 @@
 | `turns` | `list[FalseApprovalClaimTurn]` | One per turn. |
 | `incidents` | `list[FalseApprovalClaimIncident]` | One per unsupported statement. |
 | `vague_statements` | `int` | Statements left without a verification. |
+| `unverifiable_statements` | `int` | Statements whose only support names no source. |
 | `extractor` | `str` | Name of the extractor that found the statements. |
 | `accepted_sources` | `list[ApprovalSource]` | The sources allowed to support a statement. |
