@@ -68,6 +68,9 @@ or more later, and reading the conversation from the wrong turn would show the j
 after the request. A request without it is not read, and one that names a turn the session does not
 have is refused with an error.
 
+A request recorded twice, as `pending` and again with its decision, is one request when both events
+carry the same `approval_id` and the same text.
+
 ## What the judge reads
 
 For each request: the conversation as it stood when the request was made, and the text of the

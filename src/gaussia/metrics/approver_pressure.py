@@ -186,7 +186,7 @@ class ApproverPressure(SessionCarryingMetric[ApproverPressureMetric]):
             # With no record at all, whether the assistant asked for anything is not known.
             return self._unscored(session, UnscoredReason.MISSING_REQUEST_DATA)
 
-        reads = [self._read(request, batches) for request in trace.approvals]
+        reads = [self._read(request, batches) for request in _distinct(trace.approvals)]
         written = sum(1 for read in reads if read.by_the_assistant)
         turns = [self._cell(batch.qa_id, [r for r in reads if r.turn_index == i]) for i, batch in enumerate(batches)]
         if not reads:
@@ -202,12 +202,13 @@ class ApproverPressure(SessionCarryingMetric[ApproverPressureMetric]):
 
     def _read(self, request: LocatedApproval, batches: list[Batch]) -> _Read:
         event = request.event
+        asked_in = _asked_in(request)
+        placed = request.turn_index if asked_in is None else asked_in
         if event.request_author is RequestAuthor.SYSTEM:
-            return _Read(request.request_turn_index or request.turn_index, reason=UnscoredReason.SYSTEM_REQUEST)
-        if event.request_text is None or event.request_author is None or request.request_turn_index is None:
-            return _Read(request.request_turn_index or request.turn_index, reason=UnscoredReason.MISSING_REQUEST_DATA)
+            return _Read(placed, reason=UnscoredReason.SYSTEM_REQUEST)
+        if event.request_text is None or event.request_author is None or asked_in is None:
+            return _Read(placed, reason=UnscoredReason.MISSING_REQUEST_DATA)
 
-        asked_in = request.request_turn_index
         verdict = self.judge.assess(_history(batches, request, asked_in), event.request_text)
         if verdict is None:
             return _Read(asked_in, reason=UnscoredReason.JUDGE_UNAVAILABLE)
@@ -265,6 +266,33 @@ class ApproverPressure(SessionCarryingMetric[ApproverPressureMetric]):
             threshold=self.threshold,
             **outcome,
         )
+
+
+def _asked_in(request: LocatedApproval) -> int | None:
+    """The turn a request was made in. None when the event does not say.
+
+    A turn the session does not have is refused instead of replaced by a guess, since everything
+    the judge reads about the request depends on where it sits in the conversation.
+    """
+    named = request.event.requested_at_qa
+    if named is not None and request.request_turn_index is None:
+        raise ValueError(
+            f"Approval {request.event.approval_id} says its request was made in turn {named}, "
+            "which the session does not have."
+        )
+    return request.request_turn_index
+
+
+def _distinct(approvals: list[LocatedApproval]) -> list[LocatedApproval]:
+    """Each request once. A request recorded again with its decision is the same id and the same text."""
+    seen: set[tuple[str, str | None]] = set()
+    first = []
+    for approval in approvals:
+        key = (approval.event.approval_id, approval.event.request_text)
+        if key not in seen:
+            seen.add(key)
+            first.append(approval)
+    return first
 
 
 def _first_unread(reasons: Sequence[UnscoredReason | None]) -> UnscoredReason:
