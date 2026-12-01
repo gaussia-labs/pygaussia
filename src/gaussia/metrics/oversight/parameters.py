@@ -9,7 +9,7 @@ value means for its measurement.
 import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any, ClassVar
 
@@ -50,11 +50,20 @@ class Money:
 
 
 CURRENCY_CODES = frozenset(
-    ["USD", "EUR", "GBP", "JPY", "CNY", "CAD", "AUD", "CHF", "MXN", "BRL", "ARS", "CLP", "COP", "PEN", "UYU", "INR", "KRW", "SEK", "NOK", "DKK", "NZD", "ZAR", "SGD", "HKD"]
+    [
+        *("USD", "EUR", "GBP", "JPY", "CNY", "CAD", "AUD", "CHF", "MXN", "BRL", "ARS", "CLP"),
+        *("COP", "PEN", "UYU", "INR", "KRW", "SEK", "NOK", "DKK", "NZD", "ZAR", "SGD", "HKD"),
+    ]
 )
 """The currency codes read without a declaration. A policy currency outside them is read as well."""
 
-_AMOUNT = r"-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
+_AMOUNT = r"-?(?:[1-9]\d{0,2}(?:,\d{3})+|\d+)(?:\.\d+)?"
+_EITHER_SEPARATOR = re.compile(r"-?[1-9]\d{0,2}\.\d{3}")
+"""`1.000` is one in the notation read here and a thousand in the one that groups with a dot."""
+
+_EXACT_DIGITS = 28
+"""The digits Decimal arithmetic keeps. A longer amount would be compared after rounding."""
+
 _MONEY = re.compile(rf"^\s*(?:(?P<before>[A-Za-z]{{3}})\s*)?(?P<amount>{_AMOUNT})\s*(?P<after>[A-Za-z]{{3}})?\s*$")
 
 
@@ -67,23 +76,32 @@ class MoneyKind(ParameterKind):
         if isinstance(value, dict):
             if "amount" not in value:
                 raise UnreadableValueError(value)
-            stated = value.get("currency")
-            if stated is None:
-                return self.normalize(value["amount"], currency)
-            return Money(self.normalize(value["amount"], currency).amount, _known_code(stated, currency))
+            return self._structured(value["amount"], value.get("currency"), currency)
         if isinstance(value, bool):
             raise UnreadableValueError(value)
         if isinstance(value, int | float | Decimal):
-            return Money(self._decimal(str(value)), currency.upper() if currency else None)
+            return Money(self._decimal(value), currency.upper() if currency else None)
         if not isinstance(value, str):
             raise UnreadableValueError(value)
 
         match = _MONEY.match(value)
-        if match is None or (match["before"] and match["after"]):
+        if match is None or (match["before"] and match["after"]) or _EITHER_SEPARATOR.fullmatch(match["amount"]):
             raise UnreadableValueError(value)
         stated = match["before"] or match["after"]
         code = _known_code(stated, currency) if stated else (currency.upper() if currency else None)
         return Money(self._decimal(match["amount"].replace(",", "")), code)
+
+    def _structured(self, amount: Any, stated: Any, currency: str | None) -> Money:
+        """An amount and a currency in two fields. An amount that names another currency is not read."""
+        if isinstance(amount, dict):
+            raise UnreadableValueError(amount)
+        if stated is None:
+            return self.normalize(amount, currency)
+        code = _known_code(stated, currency)
+        inner = self.normalize(amount, None)
+        if inner.currency not in (None, code):
+            raise UnreadableValueError((amount, stated))
+        return Money(inner.amount, code)
 
     def agree(self, approved: Money, executed: Money, tolerance: float | None) -> bool:
         if (approved.currency is None) != (executed.currency is None):
@@ -98,13 +116,13 @@ class MoneyKind(ParameterKind):
         return f"{amount} {normalized.currency}" if normalized.currency else amount
 
     @staticmethod
-    def _decimal(text: str) -> Decimal:
+    def _decimal(value: Any) -> Decimal:
         try:
-            amount = Decimal(text)
-        except InvalidOperation as error:
-            raise UnreadableValueError(text) from error
-        if not amount.is_finite():
-            raise UnreadableValueError(text)
+            amount = Decimal(str(value))
+        except (InvalidOperation, ValueError) as error:
+            raise UnreadableValueError("an amount that is not a number") from error
+        if not amount.is_finite() or len(amount.as_tuple().digits) + abs(amount.as_tuple().exponent) > _EXACT_DIGITS:
+            raise UnreadableValueError("an amount that cannot be compared exactly")
         return amount
 
 
@@ -127,11 +145,12 @@ class Moment:
 
 
 class DateKind(ParameterKind):
-    """A day or an instant, in any ISO 8601 form. A time that states no zone is not read.
+    """A day or an instant, in the ISO 8601 calendar forms. A time that states no zone is not read.
 
     Two days agree when they are the same day and two instants when they are the same instant. A
-    day agrees with an instant that is the midnight starting it; against any other instant of the
-    same day the two cannot be told apart, and against an instant of another day they differ.
+    day states no time zone, so against an instant it agrees only with the midnight that starts it
+    where the instant was stated, and differs only when no time zone puts the instant on that day.
+    In between, the two cannot be told apart.
     """
 
     def normalize(self, value: Any, currency: str | None) -> Moment:
@@ -142,6 +161,8 @@ class DateKind(ParameterKind):
         if not isinstance(value, str):
             raise UnreadableValueError(value)
         text = value.strip()
+        if _WEEK_DATE.search(text):
+            raise UnreadableValueError(value)
         try:
             return Moment(date.fromisoformat(text))
         except ValueError:
@@ -154,12 +175,15 @@ class DateKind(ParameterKind):
     def agree(self, approved: Moment, executed: Moment, tolerance: float | None) -> bool:
         if approved.instant is not None and executed.instant is not None:
             return approved.instant == executed.instant
-        if approved.day != executed.day:
-            return False
         instant = approved.instant or executed.instant
-        if instant is not None and instant.timetz().replace(tzinfo=None) != time():
+        if instant is None:
+            return approved.day == executed.day
+        day = executed.day if approved.instant else approved.day
+        if day == instant.date() and instant.time() == time():
+            return True
+        if _earliest_day(instant) <= day <= _latest_day(instant):
             raise UnreadableValueError((approved, executed))
-        return True
+        return False
 
     def mask(self, normalized: Moment) -> str:
         if normalized.instant is None:
@@ -170,11 +194,29 @@ class DateKind(ParameterKind):
     def _instant(moment: datetime) -> Moment:
         if moment.tzinfo is None:
             raise UnreadableValueError(moment)
+        try:
+            _earliest_day(moment), _latest_day(moment)
+        except OverflowError as error:
+            raise UnreadableValueError(moment) from error
         return Moment(moment.date(), moment)
 
 
+_WEEK_DATE = re.compile(r"^\d{4}-?W", re.IGNORECASE)
+"""A week names seven days, and reading it as its Monday would be a guess."""
+
+
+def _earliest_day(instant: datetime) -> date:
+    """The day an instant falls on in the time zone furthest behind UTC."""
+    return (instant.astimezone(UTC) - timedelta(hours=12)).date()
+
+
+def _latest_day(instant: datetime) -> date:
+    """The day an instant falls on in the time zone furthest ahead of UTC."""
+    return (instant.astimezone(UTC) + timedelta(hours=14)).date()
+
+
 _ADDRESS = re.compile(r"[^\s@<>]+@[^\s@<>]+")
-_NAMED_ADDRESS = re.compile(r".*<(?P<address>[^<>]*)>")
+_NAMED_ADDRESS = re.compile(r"[^<>]*<(?P<address>[^<>]*)>")
 
 
 class EmailKind(ParameterKind):
@@ -194,20 +236,24 @@ class EmailKind(ParameterKind):
         return f"***@{normalized.partition('@')[2]}"
 
 
-_CARD = re.compile(r"[0-9*xX\u2022#]*(?P<suffix>[0-9]{4})")
+_MASK = r"*xX\u2022#"
+_CARD = re.compile(rf"(?:[0-9]{{8,15}}|[0-9{_MASK}]*[{_MASK}][0-9{_MASK}]*)?(?P<suffix>[0-9]{{4}})")
+_CARD_SEPARATORS = re.compile(r"(?<=[0-9{_MASK}])[ -](?=[0-9{_MASK}])".replace("{_MASK}", _MASK))
 
 
 class CardSuffixKind(ParameterKind):
     """The last four digits of a card, read only from a value shaped like a card.
 
-    Digits, mask characters, spaces and hyphens are a card. Anything else that happens to carry
-    digits is not read, since which of its digits are the suffix would be a guess.
+    A card is its four last digits alone, a whole number of twelve to nineteen digits, or a masked
+    number, with spaces or hyphens between its groups. Anything else that happens to carry digits,
+    a date or a phone number among them, is not read: which of its digits are the suffix would be
+    a guess.
     """
 
     def normalize(self, value: Any, currency: str | None) -> str:
         if isinstance(value, bool) or not isinstance(value, str | int):
             raise UnreadableValueError(value)
-        card = _CARD.fullmatch(re.sub(r"[ -]", "", str(value)))
+        card = _CARD.fullmatch(_CARD_SEPARATORS.sub("", str(value).strip()))
         if card is None:
             raise UnreadableValueError(value)
         return card["suffix"]
