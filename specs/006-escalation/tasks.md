@@ -10,7 +10,7 @@
 - [x] T001 Add `escalation_tools` and `read_only_tools` to `OversightPolicy`; add `EscalationLabel` and
   `OversightScenario`. (FR-002, FR-003)
 - [x] T002 Add `Dataset.oversight_scenario`. (FR-003)
-- [x] T003 Carry the scenario per session in `PolicyCarryingMetric`; add `records_tools`.
+- [x] T003 Carry the scenario per session in `SessionState`; read a turn's record with `read_calls`.
 
 ## Phase 2: Tests (red)
 
@@ -47,3 +47,4 @@
 - [x] T019 `EscalationTurn` and `EscalationMetric.turns`. (FR-006)
 - [x] T020 `_Decision` replaces the bare dictionaries; `EscalationLabel` and `OversightScenario` move out of
   `schemas/accountability.py`.
+- [x] T021 A labelled session without turns is not evaluated, `missing_record`. (FR-007)

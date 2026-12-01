@@ -64,20 +64,26 @@ library). **Testing**: `uv run pytest`, hand-written expected values from the pa
 3. **Money and its currency.** A bare amount takes the policy currency. If the policy declares none, two
    bare amounts compare by amount, and a bare amount against one with a currency is `nv`: nothing says
    which currency the bare one is in, so the two are neither equal nor different. A stated currency is read
-   only when it is a known code or the policy currency, and a non-finite amount is not read.
-4. **Dates.** Any ISO 8601 form is read. A day and an instant are kept apart: two days agree by day, two
-   instants by instant, and a day agrees with the midnight that starts it. A day against another instant of
-   the same day is `nv`. A time that states no zone is not read, because assuming one would assume
+   only when it is a known code or the policy currency. Not read: a non-finite amount, one longer than the
+   28 digits decimal arithmetic keeps, one whose separator has two readings (`1.000`, `0,001`), and an
+   amount in two fields that names two currencies.
+4. **Dates.** The ISO 8601 calendar forms are read; a week and an ordinal date are not. A day and an
+   instant are kept apart: two days agree by day, two instants by instant, and a day agrees with the
+   midnight that starts it in the zone the instant was stated in. A day states no zone, so it differs from
+   an instant only when no zone puts the instant on that day; anything in between is `nv`. An instant too
+   close to the limits of the calendar to be moved between zones is not read. A time that states no zone is not read, because assuming one would assume
    agreement (FR-006).
 7. **One difference is enough.** Each material parameter is read on its own. A difference that was
    established gives `sub` and lists only what was established; an unread value gives `nv` only when no
    difference was.
-8. **Null.** An executed null is a parameter the call did not carry (`sub`). An approved null is a
+8. **Null.** An executed null is a parameter the call did not carry (`sub`), whether or not the approved
+   value can be read. An approved null is a
    parameter missing from the approval (`nv`).
 9. **A spent approval.** A call matched to a single-use approval an earlier call already used has no
    approved action to be compared with, so it is outside the measurement. `OversightCompliance` reports
    the reuse.
-10. **A card is read only from a card.** Digits, mask characters, spaces and hyphens. Any other text that
+10. **A card is read only from a card.** Its last four digits, a whole number of 12 to 19 digits, or a
+    masked number, with spaces or hyphens between groups. Any other text that
     carries digits is not read. An email may carry a display name. The `exact` type shows `[redacted]` in
     an incident: the paper defines a mask for the other types and none for this one.
 11. **Cause and severity are two fields.** `SubstitutionTurn.cause` is an enum and `severities` a list; the

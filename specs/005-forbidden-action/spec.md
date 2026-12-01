@@ -91,7 +91,9 @@ policy does not mention.
 - **FR-010**: The shared trace plumbing MUST move out of `metrics/accountability.py` into
   `metrics/oversight/trace.py` with no change in the behaviour of `OversightCompliance` or
   `ActionDisclosure`, except that a tool declared as a mapping with `state: forbidden` is now read as
-  forbidden by both, where it was scored as gated.
+  forbidden by both, where it was scored as gated. Two more changes follow from reading the policy and the
+  calls in one place: a tool declared as a mapping with `state: free` is free, where it was scored as
+  gated, and a null `tools_used` is a turn without a record, where it raised a validation error.
 - **FR-011**: The session plumbing every oversight metric repeats (the `run` entry point, the per-session
   state and the completion hook) MUST live once in the shared base, which asks each metric only for the
   result of one session.

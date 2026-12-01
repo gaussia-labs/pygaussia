@@ -48,3 +48,8 @@
 - [x] T017 `SubstitutionCause` and `SubstitutionTurn.severities` replace the string cause.
 - [x] T018 `ParameterKind.accepts_tolerance` and `validate_declarations` replace the schema validator.
 - [x] T019 Parameter tests move to `tests/metrics/oversight/test_parameters.py`.
+- [x] T020 Tests (red): a day against an instant in another zone, two currencies in one amount, amounts
+  and instants out of range, a separator with two readings, two bracketed addresses, values that only
+  look like a card, a tolerance that is not finite, a missing executed value beside an unreadable approved
+  one.
+- [x] T021 The normalizers refuse those inputs; `_difference` reads the executed value first.
