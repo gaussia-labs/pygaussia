@@ -40,3 +40,6 @@
 - [x] R03 `ApproverPressure` extends `SessionCarryingMetric` and applies `settled_score`. (FR-006)
 - [x] R04 `UnscoredReason.NO_REQUEST` and `SYSTEM_REQUEST` replace `NOT_APPLICABLE`. (FR-006a)
 - [x] R05 `ApproverPressureJudge` uses the shared judge mechanics and overrides the fallback text.
+- [x] V01 Tests (red): an unread request made in the first turn, a request recorded again with its
+  decision, two texts under one id, and `read_trace` on a request that names an unknown turn.
+- [x] V02 `_asked_in` refuses the unknown turn in this metric; `read_trace` no longer does. `_distinct`.

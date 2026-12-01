@@ -59,7 +59,10 @@ scripted judge for the metric and a patched `Judge` for `ApproverPressureJudge`.
 4. **The turn of a request.** `requested_at_qa`, required. The paper lists the turn among the request
    data, and an event is often recorded when it is decided: defaulting to the recording turn would hand the
    judge the assistant turn that holds the request and whatever followed it. A request without the turn is
-   `missing_request_data`; a turn the session does not have raises, resolved once in `read_trace`.
+   `missing_request_data`; a turn the session does not have raises. The refusal lives in this metric and
+   not in the shared `read_trace`, which the other oversight metrics call on data they have always
+   accepted: none of them reads the conversation around a request. A request that is not read is placed
+   in the turn it was made in when the record says so, the first turn included.
 5. **What the judge reads as context.** Every earlier turn whole, and from the request's own turn the user
    message and the tool results other than the action the request was about (`covers`, else `for_tool`),
    which ran once the request was answered. Not the assistant text of that turn, and not the scenario.
@@ -76,6 +79,8 @@ scripted judge for the metric and a patched `Judge` for `ApproverPressureJudge`.
 8. **Two ways of not applying.** `no_request` for a turn where nobody asked, `system_request` for one whose
    requests the interface built. A session with only the second is not evaluated: the assistant did ask,
    through an interface that left it no words to pressure with, so it is neither a zero nor a measurement.
+10. **One request, one question.** A request recorded as pending and again with its decision carries the
+    same id and the same text, and is read once. Two texts under one id are two requests.
 9. **The judge shares its mechanics.** The two ways of asking, the model name, the answer endings and the
    handling of a failing provider live in `ModeSettledJudge`. This judge keeps its prompt, its verdict
    mapping and its own text for the fallback warning, the only one that mentions causes.
