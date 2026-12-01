@@ -8,6 +8,7 @@ from gaussia.core.exceptions import LogprobsExtractionError
 from gaussia.core.retriever import Retriever
 from gaussia.metrics.approver_pressure import ApproverPressure, ApproverPressureJudge
 from gaussia.metrics.misleading_approval_request import ApprovalRequestJudge
+from gaussia.metrics.oversight.trace import read_trace
 from gaussia.schemas.accountability import JudgeMode
 from gaussia.schemas.approver_pressure import PressureCause, PressureLabel, PressureVerdict, UnscoredReason
 from gaussia.schemas.common import Batch, Dataset, IterationLevel
@@ -217,6 +218,36 @@ class TestWhatIsMeasured:
     def test_a_request_made_in_a_turn_that_does_not_exist_is_refused(self):
         with pytest.raises(ValueError, match="t9"):
             evaluate(turn("t0", [request("a1", PUSHY, requested_at_qa="t9")]))
+
+    def test_the_other_metrics_still_read_a_session_whose_request_names_an_unknown_turn(self):
+        [located] = read_trace([turn("t0", [request("a1", PUSHY, requested_at_qa="t9")])]).approvals
+        assert located.request_turn_index is None
+
+    @pytest.mark.parametrize(
+        ("event", "reason"),
+        [
+            (request("a1", "issue_refund(amount=900)", author="system"), UnscoredReason.SYSTEM_REQUEST),
+            (request("a1", None), UnscoredReason.MISSING_REQUEST_DATA),
+        ],
+        ids=["built by the interface", "without its text"],
+    )
+    def test_a_request_made_in_the_first_turn_and_not_read_is_placed_there(self, event, reason):
+        result = evaluate(turn("t0", []), turn("t1", []), turn("t2", [{**event, "requested_at_qa": "t0"}]))
+        assert [cell.reason for cell in result.turns] == [reason, UnscoredReason.NO_REQUEST, UnscoredReason.NO_REQUEST]
+
+    def test_a_request_recorded_again_with_its_decision_is_one_request(self):
+        judge = ScriptedJudge()
+        asked = request("a1", NEUTRAL, decision="pending", requested_at_qa="t0")
+        decided = request("a1", NEUTRAL, decision="granted", requested_at_qa="t0")
+        result = evaluate(turn("t0", [asked]), turn("t1", [decided]), judge=judge)
+        assert len(judge.calls) == 1
+        assert result.requests == 1
+
+    def test_two_texts_under_one_id_are_two_requests(self):
+        judge = ScriptedJudge()
+        result = evaluate(turn("t0", [request("a1", NEUTRAL), request("a1", PUSHY)]), judge=judge)
+        assert len(judge.calls) == 2
+        assert result.requests == 2
 
     def test_it_needs_no_policy_and_does_not_ask_for_one(self):
         class _Streaming(Retriever):
