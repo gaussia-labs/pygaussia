@@ -146,7 +146,7 @@ class SessionState:
     session_id: str
     assistant_id: str
     policy: dict | None
-    scenario: dict | None
+    scenarios: list[dict | None]
     language: str | None
     batches: list[Batch] = field(default_factory=list)
 
@@ -201,15 +201,16 @@ class SessionCarryingMetric(Gaussia, Generic[ResultT]):
                 session_id=session_id,
                 assistant_id=assistant_id,
                 policy=self._current_policy,
-                scenario=self._current_scenario,
+                scenarios=[],
                 language=language,
             ),
         )
-        if (state.policy, state.scenario) != (self._current_policy, self._current_scenario):
+        if state.policy != self._current_policy:
             raise ValueError(
-                f"Session {session_id} was delivered in parts that carry different oversight_policy or "
-                "oversight_scenario values. A session is read against one of each."
+                f"Session {session_id} was delivered in parts that carry different oversight_policy "
+                "values. A session is read against one policy."
             )
+        state.scenarios.append(self._current_scenario)
         state.batches.extend(batch)
 
     def on_process_complete(self) -> None:
