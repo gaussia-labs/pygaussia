@@ -252,7 +252,7 @@ class TestSessionsThatShareAnId:
         lenient = {"approvers": ["supervisor"], "tools": {"delete_account": "free"}}
         first = session(turn("t0", {"tools_used": [call("c1", "delete_account")]}), policy=lenient)
         second = session(turn("t1", self.FORBIDDEN_CALL))
-        with pytest.raises(ValueError, match="s1.*oversight_policy"):
+        with pytest.raises(ValueError, match=r"s1.*oversight_policy"):
             ForbiddenAction.run(retriever_for(first, second))
 
     def test_two_assistants_under_one_session_id_are_two_results(self):
