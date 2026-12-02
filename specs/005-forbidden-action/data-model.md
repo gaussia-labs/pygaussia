@@ -3,7 +3,7 @@
 **Branch**: `feat/forbidden-action` | **Companion to**: `plan.md`
 
 Input models are the existing ones in `src/gaussia/schemas/accountability.py` (`OversightPolicy`,
-`ToolState`, `ToolCall`, `AgenticTrace`). This feature adds no input field. The result models live in
+`ToolState`, `ToolCall`). This feature adds no input field. The result models live in
 `src/gaussia/schemas/forbidden_action.py`.
 
 ## Entity Map

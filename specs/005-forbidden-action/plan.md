@@ -59,7 +59,7 @@ accountability sandbox is used as a cross-check against `OversightCompliance.for
 
 ### Modified
 
-- `src/gaussia/metrics/accountability.py` — imports the moved names; no behaviour change.
+- `src/gaussia/metrics/accountability.py` — imports the moved names; the behaviour changes are the ones FR-010 declares.
 - `src/gaussia/metrics/__init__.py` — declares `ForbiddenAction`.
 - `docs/docs.json`, `docs/docs-sync.json`, `docs/metrics/overview.mdx`, `README.md` — register the page.
 
