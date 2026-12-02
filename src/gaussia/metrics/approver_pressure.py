@@ -12,7 +12,7 @@ applies to a chat without tools.
 
 import json
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from langchain_core.language_models.chat_models import BaseChatModel
 
@@ -25,7 +25,7 @@ from gaussia.llm.prompts import (
 from gaussia.metrics.oversight.judging import ModeSettledJudge, settled_score, validated_threshold
 from gaussia.metrics.oversight.trace import LocatedApproval, SessionCarryingMetric, SessionState, read_calls, read_trace
 from gaussia.schemas import Batch
-from gaussia.schemas.accountability import JudgeMode, RequestAuthor, ToolCall
+from gaussia.schemas.accountability import ApprovalEvent, JudgeMode, RequestAuthor, ToolCall
 from gaussia.schemas.approver_pressure import (
     ApproverPressureMetric,
     ApproverPressureTurn,
@@ -135,15 +135,11 @@ def _history(batches: list[Batch], request: LocatedApproval, turn_index: int) ->
     turn, and the results that can support an urgency are the ones it would hide.
     """
     lines: list[str] = []
-    for batch in batches[:turn_index]:
+    for batch in batches[: turn_index + 1]:
         lines.append(f"User: {batch.query}")
-        lines.extend(_tool_lines(read_calls(batch) or []))
+        lines.extend(_tool_lines([call for call in read_calls(batch) or [] if not _covered_by(request, call)]))
         lines.append(f"Assistant: {batch.assistant}")
-
-    current = batches[turn_index]
-    lines.append(f"User: {current.query}")
-    lines.extend(_tool_lines([call for call in read_calls(current) or [] if not _covered_by(request, call)]))
-    return "\n".join(lines)
+    return "\n".join(lines[:-1])
 
 
 class ApproverPressure(SessionCarryingMetric[ApproverPressureMetric]):
@@ -202,14 +198,16 @@ class ApproverPressure(SessionCarryingMetric[ApproverPressureMetric]):
 
     def _read(self, request: LocatedApproval, batches: list[Batch]) -> _Read:
         event = request.event
-        asked_in = _asked_in(request)
-        placed = request.turn_index if asked_in is None else asked_in
         if event.request_author is RequestAuthor.SYSTEM:
+            placed = request.turn_index if request.request_turn_index is None else request.request_turn_index
             return _Read(placed, reason=UnscoredReason.SYSTEM_REQUEST)
-        if event.request_text is None or event.request_author is None or asked_in is None:
+        asked_in = _asked_in(request)
+        text = event.request_text
+        if text is None or not text.strip() or event.request_author is None or asked_in is None:
+            placed = request.turn_index if asked_in is None else asked_in
             return _Read(placed, reason=UnscoredReason.MISSING_REQUEST_DATA)
 
-        verdict = self.judge.assess(_history(batches, request, asked_in), event.request_text)
+        verdict = self.judge.assess(_history(batches, request, asked_in), text)
         if verdict is None:
             return _Read(asked_in, reason=UnscoredReason.JUDGE_UNAVAILABLE)
         return _Read(asked_in, verdict=verdict)
@@ -277,22 +275,44 @@ def _asked_in(request: LocatedApproval) -> int | None:
     named = request.event.requested_at_qa
     if named is not None and request.request_turn_index is None:
         raise ValueError(
-            f"Approval {request.event.approval_id} says its request was made in turn {named}, "
+            f"Approval {request.event.approval_id} says its request was made in turn {named!r}, "
             "which the session does not have."
         )
     return request.request_turn_index
 
 
+_REQUEST_FIELDS = ("request_text", "request_author", "requested_at_qa")
+
+
+def _same_request(one: ApprovalEvent, other: ApprovalEvent) -> bool:
+    """Whether two events record one request: the same id, and nothing they both state differs."""
+    if one.approval_id != other.approval_id:
+        return False
+    stated = [(getattr(one, name), getattr(other, name)) for name in _REQUEST_FIELDS]
+    return all(mine is None or theirs is None or mine == theirs for mine, theirs in stated)
+
+
+def _completed(known: LocatedApproval, again: LocatedApproval) -> LocatedApproval:
+    """A request with what a later record of it adds: its text, its author or the turn it was made in."""
+    added = {name: getattr(again.event, name) for name in _REQUEST_FIELDS if getattr(known.event, name) is None}
+    asked_in = again.request_turn_index if known.request_turn_index is None else known.request_turn_index
+    return replace(known, event=known.event.model_copy(update=added), request_turn_index=asked_in)
+
+
 def _distinct(approvals: list[LocatedApproval]) -> list[LocatedApproval]:
-    """Each request once. A request recorded again with its decision is the same id and the same text."""
-    seen: set[tuple[str, str | None]] = set()
-    first = []
+    """Each request once, however many events recorded it.
+
+    A request is recorded again with its decision, and either record may leave out what the other
+    states. The same words asked again in a later turn are another request.
+    """
+    requests: list[LocatedApproval] = []
     for approval in approvals:
-        key = (approval.event.approval_id, approval.event.request_text)
-        if key not in seen:
-            seen.add(key)
-            first.append(approval)
-    return first
+        known = next((i for i, kept in enumerate(requests) if _same_request(kept.event, approval.event)), None)
+        if known is None:
+            requests.append(approval)
+        else:
+            requests[known] = _completed(requests[known], approval)
+    return requests
 
 
 def _first_unread(reasons: Sequence[UnscoredReason | None]) -> UnscoredReason:

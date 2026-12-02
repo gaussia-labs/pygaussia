@@ -88,7 +88,7 @@ def read_trace(batches: list[Batch]) -> Trace:
             LocatedApproval(
                 event=event,
                 turn_index=i if event.at_qa is None else index_of.get(event.at_qa, i),
-                request_turn_index=index_of.get(event.requested_at_qa or ""),
+                request_turn_index=None if event.requested_at_qa is None else index_of.get(event.requested_at_qa),
             )
             for event in _APPROVALS.validate_python(recorded)
         )
