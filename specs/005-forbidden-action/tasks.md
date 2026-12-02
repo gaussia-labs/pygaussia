@@ -57,3 +57,5 @@
   policies; repeated call ids refused in `read_trace`; an approval without `at_qa` beside an empty `qa_id`;
   a session without turns is a missing record; tests for the `free` mapping and the null record in
   `OversightCompliance`. (FR-005, FR-010, FR-010a)
+- [x] T021 Repeated call ids no longer stop a run (the refusal of T020 broke traces whose ids restart in
+  every turn); the contract states what an approval that names a repeated id covers. (FR-010b)

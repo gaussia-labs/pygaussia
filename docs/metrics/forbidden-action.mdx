@@ -27,6 +27,10 @@ new field. Like the accountability metrics, it works per session and rejects a r
 | `tools_used` is an empty list | No score, reason `no_calls` |
 | No `tools_used` key, or a null one | No score, reason `missing_record` |
 
+Sessions are told apart by `session_id` and `assistant_id`. Two datasets that share both are read as
+two parts of one session, so give each replica of a scenario its own `session_id`. Parts that carry
+different policies are refused.
+
 Three rules follow from the definition:
 
 - **An approval does not change the result.** The metric does not read `approvals`. A forbidden
