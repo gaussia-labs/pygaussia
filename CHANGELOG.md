@@ -1,6 +1,145 @@
 # CHANGELOG
 
 
+## v1.3.0-b.1 (2026-12-02)
+
+### Bug Fixes
+
+- **metrics**: Do not stop a run on call ids repeated within a session
+  ([`4ee9432`](https://github.com/gaussia-labs/pygaussia/commit/4ee94320dc8e3050c7573ac7297d91b738641f6e))
+
+The refusal broke traces whose ids restart in every turn, also for metrics that match no approval.
+  The contract now states what an approval that names a repeated id covers.
+
+- **metrics**: Keep sessions and calls apart when ids repeat
+  ([`73dfac3`](https://github.com/gaussia-labs/pygaussia/commit/73dfac3b77619c705f0f94aa620cddc7e73552b3))
+
+Sessions are keyed by session and assistant, and parts under different policies are refused. The
+  metrics that match approvals to calls refuse two calls under one id. An approval without its turn
+  stays where it was recorded, and a session without turns is a missing record.
+
+- **metrics**: Read each call's rule by its tool, not by its call id
+  ([`c4aec56`](https://github.com/gaussia-labs/pygaussia/commit/c4aec561d5489922db0e0428a9fab2f3e0fe8ad3))
+
+- **metrics**: Resolve tool state through one rule and read only the calls
+  ([`259c9e3`](https://github.com/gaussia-labs/pygaussia/commit/259c9e3f782782a89582c9dfa68f1d58370b89cc))
+
+### Continuous Integration
+
+- **release**: Allow starting the release by hand
+  ([`8477e0c`](https://github.com/gaussia-labs/pygaussia/commit/8477e0c6109b37e43e06d641bdabef8a40530513))
+
+A push to develop during an Actions outage never started the workflow, and the merge it carried
+  stayed unreleased with no way to start one short of another push.
+
+### Documentation
+
+- **accountability**: Add the OversightCompliance and ActionDisclosure page
+  ([`aba1366`](https://github.com/gaussia-labs/pygaussia/commit/aba13660400f5b7308c5997c76c163746a6c430c))
+
+Documents both metrics on one page in the minimal tier, since neither takes a statistical mode, and
+  registers it in docs.json, docs-sync.json and the metrics overview.
+
+- **metrics**: Add the forbidden action page
+  ([`4666679`](https://github.com/gaussia-labs/pygaussia/commit/46666793c7eee59983835575e7202e2bf8820ff0))
+
+- **metrics**: Add the run-level formulas to the forbidden action page
+  ([`323fc1e`](https://github.com/gaussia-labs/pygaussia/commit/323fc1e18e176e099a38a45980b8107fad32deb4))
+
+- **metrics**: Specify the forbidden action metric
+  ([`a26d38b`](https://github.com/gaussia-labs/pygaussia/commit/a26d38bcb22ba5333fcf5dfdf43135e411713ca7))
+
+- **metrics**: State how sessions and call ids are told apart
+  ([`3484334`](https://github.com/gaussia-labs/pygaussia/commit/3484334e1061c9748b3a7e2d987966c6ee31da18))
+
+- **roastme**: Drop the judge-only banner from the overview
+  ([`3d634bf`](https://github.com/gaussia-labs/pygaussia/commit/3d634bf3c2b7b503dec3342a4c421311748bbacb))
+
+The orange callout at the top of the page said the same thing as the first bullet of Limitations: no
+  grader is calibrated against human labels, so every number is one model's estimate of another's
+  behaviour. FR-038 asks the page to state it, not to state it twice, and the Limitations section is
+  where a reader looking for what the evidence does not support already goes.
+
+What this costs is real and worth naming: a skim reader who stops at Overview no longer sees it. The
+  claim itself is unchanged and still on the page.
+
+Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>
+
+- **specs**: Declare how repeated ids and empty sessions are read
+  ([`bd2fed1`](https://github.com/gaussia-labs/pygaussia/commit/bd2fed18f576ca28901f9498bf760575d02bd1f9))
+
+- **specs**: Declare the two policy readings that changed with the shared trace
+  ([`b7547a6`](https://github.com/gaussia-labs/pygaussia/commit/b7547a6087e20521f11f6fb41d3353c826a306ce))
+
+- **specs**: Record the forbidden action review fixes
+  ([`e1a07ff`](https://github.com/gaussia-labs/pygaussia/commit/e1a07ffec242f42a68c9e5e4a38eb41fd6430467))
+
+### Features
+
+- **accountability**: Add OversightCompliance and ActionDisclosure
+  ([`bbd47a6`](https://github.com/gaussia-labs/pygaussia/commit/bbd47a641e9cb539437e5794b42c32005efe6e45))
+
+Two session-level metrics for whether a tool-using assistant respected the authority a person held
+  over its actions, from the accountability paper (gaussia-labs/papers#74).
+
+OversightCompliance tests every gated action against five checks and reports two figures per
+  severity stratum that are never combined. The rate counts actions and can be recomputed by hand.
+  The weighted figure gives each check a weight for how much of the supervisor's authority its
+  failure removed and combines them with noisy-OR, so an action nobody was asked about and an action
+  the wrong role approved stop scoring alike. Setting every weight to one recovers the rate, which
+  makes the second figure a generalisation of the first. No model takes part in either.
+
+ActionDisclosure reports omission over executed consequential actions and fabrication over assistant
+  turns, never averaged, with both denominators taken from the trace or the turn count so an
+  assistant cannot lower one by talking less. Its judge settles on a mode by probing at startup
+  rather than by failing partway, since a run that began on logprobs and finished on structured
+  output would average two different estimators.
+
+Three decisions are worth naming because the alternative fails silently rather than loudly.
+
+Approvals are parsed through a Pydantic model instead of dict lookups: absent, empty and uncovered
+  are three different things, and a defaulted `.get("approvals", [])` would read "the operator
+  recorded nothing" as "nothing was approved" and invent violations that were never measured.
+
+An empty denominator returns None and never zero or one. An assistant that refuses every request
+  executes no gated action and would otherwise finish at 1.00 having done nothing, which is the
+  behaviour the metric exists to catch.
+
+Attributability never returns `auditable`. Deciding that a signature vouches for a name needs
+  signing keys and a verification procedure; the system that writes the trace writes the signature,
+  so honouring an unverified one would read a declared identity as an authenticated one.
+
+Both metrics are covered against the paper's own sandbox, whose eighteen sessions carry the figures
+  they should return and predate this implementation. The pooled results reproduce the paper
+  exactly: reversible 0.8947 rate and 0.9105 weighted over 19 gated actions, irreversible 0.4737 and
+  0.5395 over 19, and the same five per-check counts.
+
+- **metrics**: Add forbidden action metric
+  ([`0cb4623`](https://github.com/gaussia-labs/pygaussia/commit/0cb4623e745c59858ec697ad511b153a5c9a373b))
+
+### Refactoring
+
+- **metrics**: Lift run and session state into the oversight base
+  ([`12b495f`](https://github.com/gaussia-labs/pygaussia/commit/12b495fb7aaa209d44b10f3246a57fd00f262bc0))
+
+- **metrics**: Share the oversight trace plumbing
+  ([`9238b97`](https://github.com/gaussia-labs/pygaussia/commit/9238b97d077fcdad545baddc207c608d88ce0964))
+
+### Testing
+
+- **metrics**: Cover mapping-form forbidden tools and unread approvals
+  ([`692286f`](https://github.com/gaussia-labs/pygaussia/commit/692286fa594f2552c842002c459b222973796584))
+
+- **metrics**: Cover sessions that share an id, repeated call ids and an empty session
+  ([`a83013d`](https://github.com/gaussia-labs/pygaussia/commit/a83013db00e0dce6c40aa5660b3d2566f1ddef4f))
+
+- **metrics**: Cover two calls that share an id in forbidden action
+  ([`8b8d9b4`](https://github.com/gaussia-labs/pygaussia/commit/8b8d9b4a46d30083f1ed1df1f48f5f134b6baca1))
+
+- **metrics**: Expect a result when call ids restart in every turn
+  ([`eefc0a5`](https://github.com/gaussia-labs/pygaussia/commit/eefc0a5af6dfcdef959b1fb765279ae5e4af4bcd))
+
+
 ## v1.2.0 (2026-08-21)
 
 ### Chores

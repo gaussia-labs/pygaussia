@@ -16,7 +16,7 @@ from .schemas import (
 )
 from .statistical import BayesianMode, FrequentistMode, StatisticalMode
 
-__version__ = "1.2.0"
+__version__ = "1.3.0-b.1"
 
 __all__ = [
     "__version__",
