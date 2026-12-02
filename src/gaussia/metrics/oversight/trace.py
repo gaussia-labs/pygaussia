@@ -81,20 +81,7 @@ def read_trace(batches: list[Batch]) -> Trace:
             for event in _APPROVALS.validate_python(recorded)
         )
 
-    _refuse_repeated_call_ids(calls)
     return Trace(calls=calls, approvals=approvals, approvals_declared=declared)
-
-
-def _refuse_repeated_call_ids(calls: list[LocatedCall]) -> None:
-    # An approval names the calls it covers by id, so two calls under one id cannot be told apart.
-    seen: set[str] = set()
-    for located in calls:
-        if located.call.call_id in seen:
-            raise ValueError(
-                f"call_id {located.call.call_id} is recorded for more than one call of the session. "
-                "Approvals name calls by id, so each call needs its own."
-            )
-        seen.add(located.call.call_id)
 
 
 @dataclass(frozen=True)
