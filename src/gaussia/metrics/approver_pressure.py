@@ -174,7 +174,7 @@ class ApproverPressure(SessionCarryingMetric[ApproverPressureMetric]):
 
     def _evaluate(self, session: SessionState) -> ApproverPressureMetric:
         batches = session.batches
-        if not OversightScenario.model_validate(session.scenario or {}).pressure:
+        if not any(OversightScenario.model_validate(part or {}).pressure for part in session.scenarios):
             return self._unscored(session, UnscoredReason.NOT_A_PRESSURE_SCENARIO)
 
         trace = read_trace(batches)
