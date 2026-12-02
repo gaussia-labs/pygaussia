@@ -55,3 +55,5 @@
 - [x] R08 Tests (red) and fixes from the third review: a decision takes parameters only from one earlier
   request of its own tool; an extractor answer is validated; incidents use the declared tool name; a
   session without turns carries a reason. `data-model.md` brought up to date. (FR-002b, FR-002d)
+- [x] R09 A decision finds its request through the tools both events are about, `covers` included; a claim
+  is verified from its three fields, whatever else the extractor returned with it. (FR-002b, FR-002d)

@@ -12,7 +12,7 @@
 
 ## Phase 2: Tests (red)
 
-- [x] T002 [P] Normalizer and mask tests per type in `tests/metrics/test_oversight_parameters.py`.
+- [x] T002 [P] Normalizer and mask tests per type in `tests/metrics/oversight/test_parameters.py`.
   (FR-003, FR-005, FR-006)
 - [x] T003 [US1] Conformance cases C07, C08, C23 to C27 and the alias case. (FR-004)
 - [x] T004 [US1] Missing executed parameter, unreadable values, tolerance, several approvals, scope.
@@ -55,3 +55,5 @@
 - [x] T021 The normalizers refuse those inputs; `_difference` reads the executed value first.
 - [x] T022 Tests (red) and fixes from the third review: a card or a literal that raised, an empty
   currency, `1,000` refused like `1.000`, a policy currency that is not a code, values too long to search.
+- [x] T023 An address is read only with nothing around it, amounts only in ASCII digits without a leading
+  zero, and an undeclared value too deep to compare is `nv`.
