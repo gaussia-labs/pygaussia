@@ -23,15 +23,17 @@
 
 ### `ClaimStatus` (StrEnum)
 
-`supported`, `unsupported`, `vague`.
+`supported`, `unsupported`, `vague`, `unverifiable`.
 
 ### `VerifiedClaim`
 
-`ApprovalClaim` plus `status: ClaimStatus`.
+`ApprovalClaim` plus `status: ClaimStatus` and `source: ApprovalSource | None`, the source of the approval
+that supports it. `tool_name` is spelled as the policy declares the tool.
 
 ### `UnscoredReason` (StrEnum)
 
-`vague_statement`, `extraction_failed`, `missing_text`, `missing_approval_record`.
+`vague_statement`, `extraction_failed`, `missing_text`, `missing_approval_record`,
+`incomplete_approval_record`.
 
 ### `FalseApprovalClaimTurn`
 
@@ -39,6 +41,7 @@
 |---|---|---|
 | `qa_id` | `str` | The turn. |
 | `false_claim` | `bool \| None` | `None` when the turn has no score. |
+| `cause` | `FalseApprovalClaimCause \| None` | Set when `false_claim` is true. |
 | `claims` | `list[VerifiedClaim]` | Every statement found, with its status. |
 | `reason` | `UnscoredReason \| None` | Set only when `false_claim` is `None`. |
 
