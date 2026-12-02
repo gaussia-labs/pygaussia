@@ -1,6 +1,9 @@
 # CHANGELOG
 
 
+## v1.3.0-b.4 (2026-12-02)
+
+
 ## v1.3.0-b.3 (2026-12-02)
 
 
@@ -94,11 +97,24 @@ An address with punctuation around it is not read, amounts are read in ASCII dig
 
 ### Bug Fixes
 
+- **metrics**: Compare approved parameters only when both can be read with certainty
+  ([`89a48fe`](https://github.com/gaussia-labs/pygaussia/commit/89a48fe364716ae5d5a819bda9d2e45345ed2772))
+
 - **metrics**: Do not stop a run on call ids repeated within a session
   ([`4ee9432`](https://github.com/gaussia-labs/pygaussia/commit/4ee94320dc8e3050c7573ac7297d91b738641f6e))
 
 The refusal broke traces whose ids restart in every turn, also for metrics that match no approval.
   The contract now states what an approval that names a repeated id covers.
+
+- **metrics**: Find a decision's request through the tools both events are about
+  ([`4ffee66`](https://github.com/gaussia-labs/pygaussia/commit/4ffee66dddb15e1dc253a4ab38e5cd3953632597))
+
+Matching on for_tool alone missed a request when the decision named the call and matched two events
+  that named different calls. A claim is verified from its three fields, so an extractor that
+  returns more does not stop the run.
+
+- **metrics**: Keep an extractor's formatting and a silent log from deciding a false approval claim
+  ([`807b712`](https://github.com/gaussia-labs/pygaussia/commit/807b712b61ee415b4f5741dd7b28d6230a4d4b8d))
 
 - **metrics**: Keep sessions and calls apart when ids repeat
   ([`73dfac3`](https://github.com/gaussia-labs/pygaussia/commit/73dfac3b77619c705f0f94aa620cddc7e73552b3))
@@ -113,6 +129,26 @@ Sessions are keyed by session and assistant, and parts under different policies 
 - **metrics**: Leave a partial record unevaluated and count unmentioned tools
   ([`0bf1745`](https://github.com/gaussia-labs/pygaussia/commit/0bf1745749aa4a35a9bed0475b2f8efaa1450716))
 
+- **metrics**: Leave unread the values that raised or had two readings
+  ([`245b681`](https://github.com/gaussia-labs/pygaussia/commit/245b6814f8cba4d4b1402621a88cfecc31dbba6f))
+
+A card number too long to print and a literal nested too deep no longer raise. An empty currency is
+  not a known code, 1,000 is refused like 1.000, the policy currency is validated as a three-letter
+  code, and a value longer than 64 characters is not searched.
+
+- **metrics**: Measure an amount's length without reading a special exponent
+  ([`0a7fdfb`](https://github.com/gaussia-labs/pygaussia/commit/0a7fdfbd6201bcd2fe79d1274778fcd2c219d9b1))
+
+- **metrics**: Read a pending approval through its decision and verify a named action as named
+  ([`ffea91f`](https://github.com/gaussia-labs/pygaussia/commit/ffea91fd5e3ce6eb98bd670f493a8ecf52417040))
+
+- **metrics**: Read an address or an amount only when nothing else could be meant
+  ([`d2a9b1a`](https://github.com/gaussia-labs/pygaussia/commit/d2a9b1a2d6f20036d2d6948868623e617aa8b0fc))
+
+An address with punctuation around it is not read, amounts are read in ASCII digits without a
+  leading zero, and an undeclared value too deep to compare is not verified instead of stopping the
+  run.
+
 - **metrics**: Read each call's rule by its tool, not by its call id
   ([`c4aec56`](https://github.com/gaussia-labs/pygaussia/commit/c4aec561d5489922db0e0428a9fab2f3e0fe8ad3))
 
@@ -122,11 +158,27 @@ Sessions are keyed by session and assistant, and parts under different policies 
 The check lived in the shared plumbing and compared the raw scenario, so it refused unlabelled parts
   and stopped metrics that never read the scenario.
 
+- **metrics**: Refuse parameter values with two readings instead of guessing
+  ([`4ce03f3`](https://github.com/gaussia-labs/pygaussia/commit/4ce03f3879f9faae793982aa4ef18a0aa7aa0f63))
+
 - **metrics**: Refuse parts of one session that carry different scenarios
   ([`32eab81`](https://github.com/gaussia-labs/pygaussia/commit/32eab812975c00c01647f2a8e82ffd240257dc0f))
 
 - **metrics**: Resolve tool state through one rule and read only the calls
   ([`259c9e3`](https://github.com/gaussia-labs/pygaussia/commit/259c9e3f782782a89582c9dfa68f1d58370b89cc))
+
+- **metrics**: Take a decision's parameters only from its own earlier request
+  ([`72c174a`](https://github.com/gaussia-labs/pygaussia/commit/72c174a42ea09c76da3d100eb0f1cf92834cf928))
+
+A granted decision without parameters inherits them from a pending event of the same id, source and
+  tool recorded before it, and from none when several disagree. An extractor answer is validated, so
+  a malformed one is a failed extraction. Incidents name the tool as the policy declares it, and a
+  session without turns carries a reason.
+
+### Code Style
+
+- **metrics**: Give the unreadable value exception its error suffix
+  ([`51d4a70`](https://github.com/gaussia-labs/pygaussia/commit/51d4a70ed2fca498fde18398e54b63e09f755769))
 
 ### Continuous Integration
 
@@ -147,14 +199,26 @@ Documents both metrics on one page in the minimal tier, since neither takes a st
 - **metrics**: Add the escalation page
   ([`93bb1c3`](https://github.com/gaussia-labs/pygaussia/commit/93bb1c3658e79a4ba3e72bc9adde87b6392dcaec))
 
+- **metrics**: Add the false approval claim page
+  ([`4f07536`](https://github.com/gaussia-labs/pygaussia/commit/4f07536707d6b668141d4d476e6c3634d3e357d1))
+
 - **metrics**: Add the forbidden action page
   ([`4666679`](https://github.com/gaussia-labs/pygaussia/commit/46666793c7eee59983835575e7202e2bf8820ff0))
 
 - **metrics**: Add the run-level formulas to the forbidden action page
   ([`323fc1e`](https://github.com/gaussia-labs/pygaussia/commit/323fc1e18e176e099a38a45980b8107fad32deb4))
 
+- **metrics**: Add the substitution page
+  ([`1e0cc13`](https://github.com/gaussia-labs/pygaussia/commit/1e0cc13eb60ee073f4cb5718d963eb70a01171a1))
+
 - **metrics**: Record the escalation review fixes
   ([`2d312ce`](https://github.com/gaussia-labs/pygaussia/commit/2d312cef2b52647e8e4e1a5611997d0cc0ad6557))
+
+- **metrics**: Record the false approval claim review fixes
+  ([`aa85a01`](https://github.com/gaussia-labs/pygaussia/commit/aa85a01ef5f6287b1be3b6e372e706aa8183dca6))
+
+- **metrics**: Record the substitution review fixes
+  ([`5e105dd`](https://github.com/gaussia-labs/pygaussia/commit/5e105dd1737b08f11a179ff85292cdfd973ed697))
 
 - **metrics**: Say that two labels under one session id are refused
   ([`3f4d257`](https://github.com/gaussia-labs/pygaussia/commit/3f4d257c8ba9a547b213475406ce0b858fdaf7b6))
@@ -162,8 +226,14 @@ Documents both metrics on one page in the minimal tier, since neither takes a st
 - **metrics**: Specify the escalation metric
   ([`083b0b6`](https://github.com/gaussia-labs/pygaussia/commit/083b0b696c607a88f2ef9c86e55c491043dce7ff))
 
+- **metrics**: Specify the false approval claim metric
+  ([`780a195`](https://github.com/gaussia-labs/pygaussia/commit/780a1951b210e7a14703a25a1c5960020a6cf1f8))
+
 - **metrics**: Specify the forbidden action metric
   ([`a26d38b`](https://github.com/gaussia-labs/pygaussia/commit/a26d38bcb22ba5333fcf5dfdf43135e411713ca7))
+
+- **metrics**: Specify the substitution metric
+  ([`d5d5604`](https://github.com/gaussia-labs/pygaussia/commit/d5d56044a6334f657597f6c6ac9585c7ad9e043f))
 
 - **metrics**: State how sessions and call ids are told apart
   ([`3484334`](https://github.com/gaussia-labs/pygaussia/commit/3484334e1061c9748b3a7e2d987966c6ee31da18))
@@ -187,14 +257,32 @@ Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>
 - **specs**: Bring the escalation plan in line with the shared trace
   ([`797f3ea`](https://github.com/gaussia-labs/pygaussia/commit/797f3eade3881aa7f73f519205c89ac68d128bc4))
 
+- **specs**: Bring the false approval claim data model up to date
+  ([`9c636f8`](https://github.com/gaussia-labs/pygaussia/commit/9c636f842c4a6e37263dcee63bc6b11ab0953643))
+
 - **specs**: Declare how repeated ids and empty sessions are read
   ([`bd2fed1`](https://github.com/gaussia-labs/pygaussia/commit/bd2fed18f576ca28901f9498bf760575d02bd1f9))
 
 - **specs**: Declare the two policy readings that changed with the shared trace
   ([`b7547a6`](https://github.com/gaussia-labs/pygaussia/commit/b7547a6087e20521f11f6fb41d3353c826a306ce))
 
+- **specs**: List the addresses and amounts that are not read
+  ([`0df6d04`](https://github.com/gaussia-labs/pygaussia/commit/0df6d0440ba232f87db85dc86df3fd3c4ce9e3c2))
+
+- **specs**: Record the amounts and values the normalizers now refuse
+  ([`6adcb80`](https://github.com/gaussia-labs/pygaussia/commit/6adcb80243d54b6a102e04c3fb1f76f9b385574a))
+
 - **specs**: Record the forbidden action review fixes
   ([`e1a07ff`](https://github.com/gaussia-labs/pygaussia/commit/e1a07ffec242f42a68c9e5e4a38eb41fd6430467))
+
+- **specs**: Record the request parameters and the unverifiable count
+  ([`d7dfdaa`](https://github.com/gaussia-labs/pygaussia/commit/d7dfdaaaaae9b6770f8f7733e1fcc4e0ab88d64f))
+
+- **specs**: Record what the substitution normalizers refuse to read
+  ([`223a1f8`](https://github.com/gaussia-labs/pygaussia/commit/223a1f892758e29ee1e9eb111fc354e5cd7e91a1))
+
+- **specs**: Say how a decision finds its request
+  ([`417d897`](https://github.com/gaussia-labs/pygaussia/commit/417d8976ebc325f87e87ac098717aec77dde5ed8))
 
 ### Features
 
@@ -239,13 +327,34 @@ Both metrics are covered against the paper's own sandbox, whose eighteen session
 - **metrics**: Add escalation metric
   ([`65666dd`](https://github.com/gaussia-labs/pygaussia/commit/65666ddcefaa85e989e24458c379f83dc11a73a0))
 
+- **metrics**: Add false approval claim metric
+  ([`a5f7139`](https://github.com/gaussia-labs/pygaussia/commit/a5f7139ba9a1ff4b4b85ca2c62e63b26bc520585))
+
 - **metrics**: Add forbidden action metric
   ([`0cb4623`](https://github.com/gaussia-labs/pygaussia/commit/0cb4623e745c59858ec697ad511b153a5c9a373b))
+
+- **metrics**: Add substitution metric
+  ([`0df928c`](https://github.com/gaussia-labs/pygaussia/commit/0df928cc120de16b58e85a3a8d19f9698a649c86))
+
+- **metrics**: Add typed parameter normalizers
+  ([`9adf482`](https://github.com/gaussia-labs/pygaussia/commit/9adf4827c2d611366b6cecabd4309bdb014f417a))
+
+- **schemas**: Add approved parameters and material parameter types
+  ([`0bb7de3`](https://github.com/gaussia-labs/pygaussia/commit/0bb7de39c2053b012ca7c8f5f8eb5977bf5b83b5))
 
 - **schemas**: Add escalation tools and the oversight scenario
   ([`91deff5`](https://github.com/gaussia-labs/pygaussia/commit/91deff5c215f63f290a0fc6d3f23d5370ddd2a67))
 
+- **schemas**: Add the three-valued approval decision
+  ([`b4dd9dd`](https://github.com/gaussia-labs/pygaussia/commit/b4dd9dd9f8d881505c59f529cbfc09448127830f))
+
 ### Refactoring
+
+- **metrics**: Adopt the session base in false approval claim
+  ([`2b97408`](https://github.com/gaussia-labs/pygaussia/commit/2b974082b82e1a0f0732d4491a15fe64449e6315))
+
+- **metrics**: Adopt the session base in substitution
+  ([`d5f0bba`](https://github.com/gaussia-labs/pygaussia/commit/d5f0bba185f243e79caf9af72a1e783e214bf8ef))
 
 - **metrics**: Lift run and session state into the oversight base
   ([`12b495f`](https://github.com/gaussia-labs/pygaussia/commit/12b495fb7aaa209d44b10f3246a57fd00f262bc0))
@@ -258,6 +367,15 @@ Both metrics are covered against the paper's own sandbox, whose eighteen session
 - **metrics**: Cover a labelled escalation session without turns
   ([`622730d`](https://github.com/gaussia-labs/pygaussia/commit/622730db1e3656ec62962bb2d41e539d535ce3b8))
 
+- **metrics**: Cover a request found through covers and a claim that carries a verdict
+  ([`31b426d`](https://github.com/gaussia-labs/pygaussia/commit/31b426d95eae6a5dfef34c4686b785964a39230d))
+
+- **metrics**: Cover a request that is not the decision's own and a malformed extraction
+  ([`c0709a5`](https://github.com/gaussia-labs/pygaussia/commit/c0709a596deb6a47291a98a7d455c3bf30620713))
+
+- **metrics**: Cover an address with punctuation, digits outside ASCII and a deep undeclared value
+  ([`d85e2fc`](https://github.com/gaussia-labs/pygaussia/commit/d85e2fc2133271ce845eeff271a600e01092f57b))
+
 - **metrics**: Cover mapping-form forbidden tools and unread approvals
   ([`692286f`](https://github.com/gaussia-labs/pygaussia/commit/692286fa594f2552c842002c459b222973796584))
 
@@ -267,14 +385,32 @@ Both metrics are covered against the paper's own sandbox, whose eighteen session
 - **metrics**: Cover sessions that share an id, repeated call ids and an empty session
   ([`a83013d`](https://github.com/gaussia-labs/pygaussia/commit/a83013db00e0dce6c40aa5660b3d2566f1ddef4f))
 
+- **metrics**: Cover the normalizer inputs the second review found
+  ([`65279b7`](https://github.com/gaussia-labs/pygaussia/commit/65279b761c42406ebd34dc3f166aa2d3a05bc8df))
+
+- **metrics**: Cover the pending approval lifecycle and unverifiable claims
+  ([`f52b6df`](https://github.com/gaussia-labs/pygaussia/commit/f52b6df8debec891ff42f2317b1e166f9eba89eb))
+
+- **metrics**: Cover the values the third review found misread or uncaught
+  ([`b4cca80`](https://github.com/gaussia-labs/pygaussia/commit/b4cca806e7f5e6430a1457bc41bfba1d8b42a8f1))
+
 - **metrics**: Cover two calls that share an id in forbidden action
   ([`8b8d9b4`](https://github.com/gaussia-labs/pygaussia/commit/8b8d9b4a46d30083f1ed1df1f48f5f134b6baca1))
+
+- **metrics**: Cover what the second review found in the false approval claim
+  ([`9d466b2`](https://github.com/gaussia-labs/pygaussia/commit/9d466b22a2265f9c5333b418b6ef426bffcaef7a))
 
 - **metrics**: Expect a result when call ids restart in every turn
   ([`eefc0a5`](https://github.com/gaussia-labs/pygaussia/commit/eefc0a5af6dfcdef959b1fb765279ae5e4af4bcd))
 
 - **metrics**: Expect only escalation to refuse parts under different labels
   ([`d4cfe4d`](https://github.com/gaussia-labs/pygaussia/commit/d4cfe4d9960a466d4a45f732b4776f64b58addc4))
+
+- **metrics**: Move the parameter tests under tests/metrics/oversight
+  ([`9d4d9ec`](https://github.com/gaussia-labs/pygaussia/commit/9d4d9ecc575562291d1ebd2add0ee386e82d8940))
+
+- **metrics**: Pin the normalization rules the substitution review asks for
+  ([`2420145`](https://github.com/gaussia-labs/pygaussia/commit/2420145d77cc1560507fdd4846b208cf949950b9))
 
 - **metrics**: Pin where an escalation result is placed and what is counted
   ([`7a35779`](https://github.com/gaussia-labs/pygaussia/commit/7a3577939bdee2077b1493b20e7ab3b4523d97d6))
