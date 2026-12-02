@@ -87,6 +87,16 @@ class OversightPolicy(BaseModel):
     read_only_tools: list[str] = []
     currency: str | None = None
 
+    @field_validator("currency")
+    @classmethod
+    def _currency_is_a_code(cls, currency: str | None) -> str | None:
+        if currency is None:
+            return None
+        code = currency.strip().upper()
+        if len(code) != 3 or not code.isalpha():
+            raise ValueError(f"currency must be a three-letter code such as USD, got {currency!r}")
+        return code
+
     @field_validator("tools")
     @classmethod
     def _gated_tools_declare_a_severity(
