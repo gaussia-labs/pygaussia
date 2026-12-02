@@ -87,6 +87,6 @@ class ForbiddenAction(PolicyCarryingMetric[ForbiddenActionMetric]):
 
 def _session_reason(turns: list[ForbiddenActionTurn]) -> UnscoredReason:
     """Why no turn was scored. One turn without a record is enough to say the session was not read."""
-    if any(cell.reason is UnscoredReason.MISSING_RECORD for cell in turns):
+    if not turns or any(cell.reason is UnscoredReason.MISSING_RECORD for cell in turns):
         return UnscoredReason.MISSING_RECORD
     return UnscoredReason.NO_CALLS

@@ -52,3 +52,6 @@
   and its decision. The no-statement test is one test again. (FR-002b, FR-002d, FR-002e)
 - [x] R07 `_named_tool`, `unverifiable_statements`, a module logger for the extraction warning, and
   `_stating_its_request` in `Substitution`. (FR-002b, FR-002d, FR-002e)
+- [x] R08 Tests (red) and fixes from the third review: a decision takes parameters only from one earlier
+  request of its own tool; an extractor answer is validated; incidents use the declared tool name; a
+  session without turns carries a reason. `data-model.md` brought up to date. (FR-002b, FR-002d)
