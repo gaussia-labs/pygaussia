@@ -12,6 +12,9 @@ on:
   # a change to the test suite or the lockfile can break the build as surely as one to src.
   pull_request:
     branches: [master, develop]
+  # A push whose event is lost (an Actions outage did this once) leaves a merge on the branch with
+  # no release, and nothing short of another push would start one. This starts it by hand.
+  workflow_dispatch:
 
 jobs:
   test:
@@ -53,7 +56,7 @@ jobs:
     needs: test
     # A pull request runs the tests and stops there. Releasing from one would tag and publish a
     # merge that has not happened, from a ref that disappears when it does.
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     # Serialize per branch so two pushes in quick succession queue instead of
     # racing each other's `git push` of the version bump.
@@ -112,7 +115,7 @@ jobs:
   # while leaving the resolution to someone who can read the changelog.
   back-merge:
     needs: release
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:
       contents: write
