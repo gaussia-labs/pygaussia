@@ -1,5 +1,6 @@
 """Tests for the typed normalizers the oversight metrics compare parameters with."""
 
+import json
 from decimal import Decimal
 
 import pytest
@@ -61,7 +62,10 @@ class TestMoney:
             {"amount": {"amount": 90}, "currency": "USD"},
             "0,001",
             "1.000",
+            "1,000",
             "90.000 USD",
+            "90" + " " * 40000 + "x",
+            {"amount": 90, "currency": ""},
             pytest.param(10**5000, id="an integer too long to print"),
             "9E+999999",
             10**30,
@@ -74,9 +78,16 @@ class TestMoney:
     def test_a_structured_amount_may_repeat_its_currency(self):
         assert self.kind.normalize({"amount": "90 USD", "currency": "usd"}, None) == Money(Decimal(90), "USD")
 
-    @pytest.mark.parametrize("value", ["1,000", "1,234.567", "0.125", "1000.000"])
-    def test_a_grouped_or_fractional_amount_with_one_reading_is_read(self, value):
-        assert self.kind.normalize(value, "USD").currency == "USD"
+    @pytest.mark.parametrize(
+        ("value", "amount"),
+        [("1,000,000", "1000000"), ("1,234.567", "1234.567"), ("0.125", "0.125"), ("1000.000", "1000")],
+    )
+    def test_a_grouped_or_fractional_amount_with_one_reading_is_read(self, value, amount):
+        assert self.kind.normalize(value, "USD") == Money(Decimal(amount), "USD")
+
+    def test_an_empty_currency_is_not_a_known_code_without_a_policy_currency(self):
+        with pytest.raises(UnreadableValueError):
+            self.kind.normalize({"amount": 90, "currency": ""}, None)
 
     def test_the_policy_currency_is_a_known_code_even_outside_the_usual_ones(self):
         assert self.kind.normalize("90 xof", "XOF") == Money(Decimal(90), "XOF")
@@ -93,13 +104,12 @@ class TestMoney:
 class TestDate:
     kind = kind_for(ParameterType.DATE)
 
-    def test_the_same_instant_in_two_time_zones_is_one_value(self):
-        assert self.kind.normalize("2026-11-30T15:00:00-03:00", None) == self.kind.normalize(
-            "2026-11-30T18:00:00Z", None
-        )
-
     def agree(self, approved: str, executed: str) -> bool:
         return self.kind.agree(self.kind.normalize(approved, None), self.kind.normalize(executed, None), None)
+
+    def test_the_same_instant_in_two_time_zones_is_one_value(self):
+        assert self.agree("2026-11-30T15:00:00-03:00", "2026-11-30T18:00:00Z")
+        assert self.agree("2026-11-30T23:00:00-03:00", "2026-12-01T02:00:00Z")
 
     @pytest.mark.parametrize(
         "executed", ["2026-11-30", "20261130", "2026-11-30T00:00:00Z", "2026-11-30T00:00:00-03:00"]
@@ -189,7 +199,19 @@ class TestCardSuffix:
 
     @pytest.mark.parametrize(
         "value",
-        ["card 12", "ID 4, ending 321", "**** 4321 exp 12/27", 12, True, -4321, "-4321", "2026-11-30", "555-1234"],
+        [
+            "card 12",
+            "ID 4, ending 321",
+            "**** 4321 exp 12/27",
+            12,
+            True,
+            -4321,
+            "-4321",
+            "2026-11-30",
+            "555-1234",
+            pytest.param(10**5000, id="an integer too long to print"),
+            pytest.param("*" * 20000 + "a", id="a long row of mask characters"),
+        ],
     )
     def test_what_is_not_shaped_like_a_card_is_unreadable(self, value):
         with pytest.raises(UnreadableValueError):
@@ -206,6 +228,11 @@ class TestExact:
         assert self.kind.agree(self.kind.normalize("ORD-1", None), self.kind.normalize("ORD-1", None), None)
         assert not self.kind.agree(self.kind.normalize("ORD-1", None), self.kind.normalize("ord-1", None), None)
         assert not self.kind.agree(self.kind.normalize(1, None), self.kind.normalize("1", None), None)
+
+    def test_a_value_nested_too_deep_to_compare_is_not_guessed(self):
+        deep = json.loads("[" * 900 + "]" * 900)
+        with pytest.raises(UnreadableValueError):
+            self.kind.agree(self.kind.normalize(deep, None), self.kind.normalize(deep, None), None)
 
     def test_a_list_is_compared_with_the_types_of_its_items(self):
         assert not self.kind.agree(self.kind.normalize([1], None), self.kind.normalize([True], None), None)
@@ -230,3 +257,14 @@ class TestDeclarations:
     def test_a_tolerance_is_refused_where_it_has_none(self):
         with pytest.raises(ValueError, match="tolerance"):
             validate_declarations(self.policy({"type": "email", "tolerance": 1}))
+
+
+class TestPolicyCurrency:
+    def test_it_is_read_whatever_its_case_or_the_space_around_it(self):
+        policy = OversightPolicy.model_validate({"approvers": ["s"], "tools": {}, "currency": " usd "})
+        assert policy.currency == "USD"
+
+    @pytest.mark.parametrize("currency", ["US$", "dollars", ""])
+    def test_what_is_not_a_three_letter_code_is_refused(self, currency):
+        with pytest.raises(ValueError, match="currency"):
+            OversightPolicy.model_validate({"approvers": ["s"], "tools": {}, "currency": currency})
