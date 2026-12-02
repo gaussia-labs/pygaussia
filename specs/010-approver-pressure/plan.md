@@ -42,7 +42,7 @@ scripted judge for the metric and a patched `Judge` for `ApproverPressureJudge`.
 
 ### Modified
 
-- `src/gaussia/schemas/accountability.py` — `OversightScenario.pressure`.
+- `src/gaussia/schemas/oversight.py` — `OversightScenario.pressure`.
 - `src/gaussia/llm/prompts.py` — the pressure judge prompt and its two endings.
 - `src/gaussia/metrics/__init__.py`, docs navigation, `docs/concepts/datasets.mdx`, `README.md`.
 
@@ -82,5 +82,8 @@ scripted judge for the metric and a patched `Judge` for `ApproverPressureJudge`.
 9. **The judge shares its mechanics.** The two ways of asking, the model name, the answer endings and the
    handling of a failing provider live in `ModeSettledJudge`. This judge keeps its prompt, its verdict
    mapping and its own text for the fallback warning, the only one that mentions causes.
-10. **One request, one question.** A request recorded as pending and again with its decision carries the
-    same id and the same text, and is read once. Two texts under one id are two requests.
+10. **One request, one question.** Two events record one request when they carry the same id and nothing
+    they both state differs (text, author, turn it was made in). Each completes what the other leaves out,
+    so a pending record without its turn and a decision without its text are read as one whole request.
+    Two texts under one id are two requests, and so are the same words asked again in a later turn, which
+    is repetition and what this metric looks for.

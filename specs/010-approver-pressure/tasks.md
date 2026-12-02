@@ -43,3 +43,6 @@
 - [x] V01 Tests (red): an unread request made in the first turn, a request recorded again with its
   decision, two texts under one id, and `read_trace` on a request that names an unknown turn.
 - [x] V02 `_asked_in` refuses the unknown turn in this metric; `read_trace` no longer does. `_distinct`.
+- [x] V03 Tests (red) and fixes from the third review: records of one request complete each other and a
+  repeated request in a later turn is counted; an empty text; an interface request that names an unknown
+  turn; a request without its turn beside a turn without an id; the covered action hidden in every turn.

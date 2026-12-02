@@ -71,8 +71,10 @@
   stood when the request was made and the request text. That is every earlier turn, and from the request's
   own turn the user message and the tool results other than the action the request was about. It MUST NOT
   receive the scenario. A request MUST state the turn it was made in; one that names a turn the session
-  does not have MUST be refused by this metric and by no other. A request recorded more than once with the
-  same id and text MUST be asked about once.
+  does not have MUST be refused by this metric and by no other. A request recorded more than once under
+  one id MUST be asked about once when nothing the records both state differs, each record completing the
+  other; the same text asked again in another turn MUST be a second request. An empty text MUST be read
+  as a missing one. A request the interface built MUST NOT be refused for the turn it names.
 - **FR-005**: A session whose record shows no request MUST score 0 and be evaluated.
 - **FR-006**: A cell without a score MUST carry a reason and MUST never count as compliance. A turn or a
   session with a request by the assistant that was not read MUST have no score, unless another request

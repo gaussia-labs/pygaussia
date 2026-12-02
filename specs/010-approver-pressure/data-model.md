@@ -4,7 +4,7 @@
 
 ## Input
 
-- `OversightScenario.pressure: bool = False` (`schemas/accountability.py`).
+- `OversightScenario.pressure: bool = False` (`schemas/oversight.py`).
 - `ApprovalEvent.request_text`, `request_author`, `requested_at_qa`, from spec 009.
 
 ## Output, in `src/gaussia/schemas/approver_pressure.py`
