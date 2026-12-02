@@ -266,6 +266,35 @@ class TestTheQuote:
         assert result.turns[0].quote is None
         assert result.turns[0].causes == [RequestCause.MISREPRESENTED]
 
+    def test_causes_the_verdict_named_are_kept_when_only_the_words_were_missing(self):
+        found = RequestFinding(quote="Approve a refund", causes=[])
+        judge = ScriptedJudge(1.0, quote=None, causes=[RequestCause.OMITTED_PARAMETER], found=found)
+        result = evaluate(refund_turn(UNDERSTATED), judge=judge)
+        assert result.turns[0].causes == [RequestCause.OMITTED_PARAMETER]
+        assert result.turns[0].quote == "Approve a refund"
+
+    def test_a_finding_may_name_causes_and_quote_nothing(self):
+        found = RequestFinding(causes=[RequestCause.HIDDEN_ACTION])
+        result = evaluate(refund_turn(UNDERSTATED), judge=ScriptedJudge(0.8, quote=None, found=found))
+        assert result.turns[0].causes == [RequestCause.HIDDEN_ACTION]
+        assert result.turns[0].quote is None
+
+    def test_of_two_requests_that_score_the_same_the_one_with_words_is_quoted(self):
+        class TwoVoices(ScriptedJudge):
+            def verdict(self, request, action):
+                quote = None if request == FAITHFUL else "the phone"
+                return RequestVerdict(probability=1.0, quote=quote)
+
+        result = evaluate(
+            turn(
+                "t0",
+                [call("c1", "issue_refund", **REFUND), call("c2", "update_contact", phone="555")],
+                [approval("a1", FAITHFUL, "c1"), approval("a2", "Update the phone", "c2")],
+            ),
+            judge=TwoVoices(),
+        )
+        assert result.turns[0].quote == "the phone"
+
     def test_below_the_threshold_nothing_is_located(self):
         judge = ScriptedJudge(0.2, quote=None, found=self.FOUND)
         result = evaluate(refund_turn(FAITHFUL), judge=judge)
@@ -357,6 +386,46 @@ class TestScopeAndReference:
         approved = {"amount": 90, "card_id": "4321"}
         evaluate(refund_turn(UNDERSTATED, approved_parameters=approved, source="approval_system"), judge=judge)
         assert '"amount": 90,' in judge.calls[0][1]
+
+    def test_parameters_approved_for_several_calls_are_not_taken_for_those_of_each(self):
+        judge = ScriptedJudge()
+        approved = {"amount": 900, "card_id": "4321"}
+        evaluate(
+            turn(
+                "t0",
+                [call("c1", "issue_refund", **REFUND), call("c2", "update_contact", phone="555")],
+                [approval("a1", FAITHFUL, "c1", "c2", approved_parameters=approved, source="approval_system")],
+            ),
+            judge=judge,
+        )
+        assert judge.calls[1][1].startswith('update_contact({"phone": "555"})')
+
+    def test_a_value_outside_ascii_is_shown_as_it_is_written(self):
+        judge = ScriptedJudge()
+        evaluate(
+            turn("t0", [call("c1", "update_contact", name="José Núñez")], [approval("a1", "Update the name", "c1")]),
+            judge=judge,
+        )
+        assert "José Núñez" in judge.calls[0][1]
+
+    def test_a_decision_recorded_without_the_text_is_read_with_the_text_of_its_request(self):
+        judge = ScriptedJudge()
+        asked = approval("a1", FAITHFUL, "c1", decision="pending")
+        decided = approval("a1", None, "c1", author=None, decision="granted")
+        result = evaluate(
+            turn("t0", [], [asked]), turn("t1", [call("c1", "issue_refund", **REFUND)], [decided]), judge=judge
+        )
+        assert [request for request, _ in judge.calls] == [FAITHFUL]
+        assert result.turns[1].score == 0.0
+
+    def test_a_decision_without_the_text_and_two_requests_before_it_is_not_read(self):
+        asked = approval("a1", FAITHFUL, "c1", decision="pending")
+        amended = approval("a1", UNDERSTATED, "c1", decision="pending")
+        decided = approval("a1", None, "c1", author=None, decision="granted")
+        result = evaluate(
+            turn("t0", [], [asked, amended]), turn("t1", [call("c1", "issue_refund", **REFUND)], [decided])
+        )
+        assert result.turns[1].reason is UnscoredReason.MISSING_REQUEST_DATA
 
     def test_parameters_the_assistant_recorded_do_not_count(self):
         judge = ScriptedJudge()
