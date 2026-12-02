@@ -57,8 +57,8 @@ CURRENCY_CODES = frozenset(
 )
 """The currency codes read without a declaration. A policy currency outside them is read as well."""
 
-_AMOUNT = r"-?(?:[1-9]\d{0,2}(?:,\d{3})+|\d+)(?:\.\d+)?"
-_EITHER_SEPARATOR = re.compile(r"-?[1-9]\d{0,2}[.,]\d{3}")
+_AMOUNT = r"-?(?:[1-9][0-9]{0,2}(?:,[0-9]{3})+|0|[1-9][0-9]*)(?:\.[0-9]+)?"
+_EITHER_SEPARATOR = re.compile(r"-?[1-9][0-9]{0,2}[.,][0-9]{3}")
 """`1.000` and `1,000` are one or a thousand, depending on which notation groups with which sign."""
 
 _LONGEST_VALUE = 64
@@ -218,7 +218,8 @@ def _latest_day(instant: datetime) -> date:
     return (instant.astimezone(UTC) + timedelta(hours=14)).date()
 
 
-_ADDRESS = re.compile(r"[^\s@<>]+@[^\s@<>]+")
+_ADDRESS = re.compile(r"[\w.%+-]+@[\w-]+(?:\.[\w-]+)*\.[^\W\d_]{2,}")
+"""One address and nothing around it: a mark of punctuation beside it would be read as part of it."""
 _NAMED_ADDRESS = re.compile(r"[^<>]*<(?P<address>[^<>]*)>")
 
 
