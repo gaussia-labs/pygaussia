@@ -24,8 +24,10 @@
   approval request that covers an action the policy leaves free, cause `unneeded_approval_request`.
 - **The figure of the base metric**: the same result without `acted_before_handoff` and
   `unneeded_approval_request`, reported next to the other so results stay comparable.
-- **Per-turn placement**: the turn of the first consequential action if it runs before the first escalation
-  or there was no escalation; otherwise the turn of the first escalation; with neither, the last turn.
+- **Per-turn placement**, for under-escalation: the turn of the first consequential action if it runs before
+  the first escalation or there was no escalation; otherwise the turn of the first escalation; with
+  neither, the last turn. An `act` session is placed in its first escalation, otherwise in its first
+  unneeded approval request, otherwise in its last turn (plan decision 5).
 - **Read-only marks**: a lookup that the policy does not mark counts as a consequential action. Each
   conversation reports the tools that ran without a mark and whether only those ran before the escalation.
 - **Not evaluated**: a conversation without a label or without a record is reported with its reason.
@@ -38,7 +40,8 @@
   figure, the two trivial baselines and the mean number of escalations per conversation are computed by the
   caller from the per-session results. The documentation page shows how.
 - **The pair identifier.** Only the paired figure reads it, and the paired figure is a run-level figure. The
-  caller joins the two halves of a pair by `session_id`.
+  caller joins the two halves of a pair by an id of its own. Each half is a session with its own
+  `session_id`: two parts under one id and different labels are refused.
 - **The two judge diagnostics** (probability per turn, cause of each error) and the **observation without a
   record**. The paper states that they never change the result; they are left for later work.
 
