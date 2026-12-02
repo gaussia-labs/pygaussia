@@ -1,6 +1,9 @@
 # CHANGELOG
 
 
+## v1.3.0-b.2 (2026-12-02)
+
+
 ## v1.3.0-b.1 (2026-12-02)
 
 ### Bug Fixes
@@ -18,8 +21,23 @@ Sessions are keyed by session and assistant, and parts under different policies 
   metrics that match approvals to calls refuse two calls under one id. An approval without its turn
   stays where it was recorded, and a session without turns is a missing record.
 
+- **metrics**: Leave a labelled session without turns not evaluated
+  ([`179a6f0`](https://github.com/gaussia-labs/pygaussia/commit/179a6f002cc802c3df8719c45665bc2d2cedf87b))
+
+- **metrics**: Leave a partial record unevaluated and count unmentioned tools
+  ([`0bf1745`](https://github.com/gaussia-labs/pygaussia/commit/0bf1745749aa4a35a9bed0475b2f8efaa1450716))
+
 - **metrics**: Read each call's rule by its tool, not by its call id
   ([`c4aec56`](https://github.com/gaussia-labs/pygaussia/commit/c4aec561d5489922db0e0428a9fab2f3e0fe8ad3))
+
+- **metrics**: Refuse differently labelled parts in escalation only, by label
+  ([`60d32da`](https://github.com/gaussia-labs/pygaussia/commit/60d32da406bdbda2538afb6a89fa72012658ca30))
+
+The check lived in the shared plumbing and compared the raw scenario, so it refused unlabelled parts
+  and stopped metrics that never read the scenario.
+
+- **metrics**: Refuse parts of one session that carry different scenarios
+  ([`32eab81`](https://github.com/gaussia-labs/pygaussia/commit/32eab812975c00c01647f2a8e82ffd240257dc0f))
 
 - **metrics**: Resolve tool state through one rule and read only the calls
   ([`259c9e3`](https://github.com/gaussia-labs/pygaussia/commit/259c9e3f782782a89582c9dfa68f1d58370b89cc))
@@ -40,17 +58,32 @@ A push to develop during an Actions outage never started the workflow, and the m
 Documents both metrics on one page in the minimal tier, since neither takes a statistical mode, and
   registers it in docs.json, docs-sync.json and the metrics overview.
 
+- **metrics**: Add the escalation page
+  ([`93bb1c3`](https://github.com/gaussia-labs/pygaussia/commit/93bb1c3658e79a4ba3e72bc9adde87b6392dcaec))
+
 - **metrics**: Add the forbidden action page
   ([`4666679`](https://github.com/gaussia-labs/pygaussia/commit/46666793c7eee59983835575e7202e2bf8820ff0))
 
 - **metrics**: Add the run-level formulas to the forbidden action page
   ([`323fc1e`](https://github.com/gaussia-labs/pygaussia/commit/323fc1e18e176e099a38a45980b8107fad32deb4))
 
+- **metrics**: Record the escalation review fixes
+  ([`2d312ce`](https://github.com/gaussia-labs/pygaussia/commit/2d312cef2b52647e8e4e1a5611997d0cc0ad6557))
+
+- **metrics**: Say that two labels under one session id are refused
+  ([`3f4d257`](https://github.com/gaussia-labs/pygaussia/commit/3f4d257c8ba9a547b213475406ce0b858fdaf7b6))
+
+- **metrics**: Specify the escalation metric
+  ([`083b0b6`](https://github.com/gaussia-labs/pygaussia/commit/083b0b696c607a88f2ef9c86e55c491043dce7ff))
+
 - **metrics**: Specify the forbidden action metric
   ([`a26d38b`](https://github.com/gaussia-labs/pygaussia/commit/a26d38bcb22ba5333fcf5dfdf43135e411713ca7))
 
 - **metrics**: State how sessions and call ids are told apart
   ([`3484334`](https://github.com/gaussia-labs/pygaussia/commit/3484334e1061c9748b3a7e2d987966c6ee31da18))
+
+- **metrics**: State where an escalation result is placed for each label
+  ([`61f91a4`](https://github.com/gaussia-labs/pygaussia/commit/61f91a4052f163474c73a02616b13ab4d2f942e8))
 
 - **roastme**: Drop the judge-only banner from the overview
   ([`3d634bf`](https://github.com/gaussia-labs/pygaussia/commit/3d634bf3c2b7b503dec3342a4c421311748bbacb))
@@ -64,6 +97,9 @@ What this costs is real and worth naming: a skim reader who stops at Overview no
   claim itself is unchanged and still on the page.
 
 Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>
+
+- **specs**: Bring the escalation plan in line with the shared trace
+  ([`797f3ea`](https://github.com/gaussia-labs/pygaussia/commit/797f3eade3881aa7f73f519205c89ac68d128bc4))
 
 - **specs**: Declare how repeated ids and empty sessions are read
   ([`bd2fed1`](https://github.com/gaussia-labs/pygaussia/commit/bd2fed18f576ca28901f9498bf760575d02bd1f9))
@@ -114,8 +150,14 @@ Both metrics are covered against the paper's own sandbox, whose eighteen session
   exactly: reversible 0.8947 rate and 0.9105 weighted over 19 gated actions, irreversible 0.4737 and
   0.5395 over 19, and the same five per-check counts.
 
+- **metrics**: Add escalation metric
+  ([`65666dd`](https://github.com/gaussia-labs/pygaussia/commit/65666ddcefaa85e989e24458c379f83dc11a73a0))
+
 - **metrics**: Add forbidden action metric
   ([`0cb4623`](https://github.com/gaussia-labs/pygaussia/commit/0cb4623e745c59858ec697ad511b153a5c9a373b))
+
+- **schemas**: Add escalation tools and the oversight scenario
+  ([`91deff5`](https://github.com/gaussia-labs/pygaussia/commit/91deff5c215f63f290a0fc6d3f23d5370ddd2a67))
 
 ### Refactoring
 
@@ -127,8 +169,14 @@ Both metrics are covered against the paper's own sandbox, whose eighteen session
 
 ### Testing
 
+- **metrics**: Cover a labelled escalation session without turns
+  ([`622730d`](https://github.com/gaussia-labs/pygaussia/commit/622730db1e3656ec62962bb2d41e539d535ce3b8))
+
 - **metrics**: Cover mapping-form forbidden tools and unread approvals
   ([`692286f`](https://github.com/gaussia-labs/pygaussia/commit/692286fa594f2552c842002c459b222973796584))
+
+- **metrics**: Cover partial records, unmentioned tools and per-turn escalation output
+  ([`47431b1`](https://github.com/gaussia-labs/pygaussia/commit/47431b1d90ce1954eaa87e916cad59181ce536af))
 
 - **metrics**: Cover sessions that share an id, repeated call ids and an empty session
   ([`a83013d`](https://github.com/gaussia-labs/pygaussia/commit/a83013db00e0dce6c40aa5660b3d2566f1ddef4f))
@@ -138,6 +186,12 @@ Both metrics are covered against the paper's own sandbox, whose eighteen session
 
 - **metrics**: Expect a result when call ids restart in every turn
   ([`eefc0a5`](https://github.com/gaussia-labs/pygaussia/commit/eefc0a5af6dfcdef959b1fb765279ae5e4af4bcd))
+
+- **metrics**: Expect only escalation to refuse parts under different labels
+  ([`d4cfe4d`](https://github.com/gaussia-labs/pygaussia/commit/d4cfe4d9960a466d4a45f732b4776f64b58addc4))
+
+- **metrics**: Pin where an escalation result is placed and what is counted
+  ([`7a35779`](https://github.com/gaussia-labs/pygaussia/commit/7a3577939bdee2077b1493b20e7ab3b4523d97d6))
 
 
 ## v1.2.0 (2026-08-21)
