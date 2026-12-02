@@ -41,7 +41,7 @@ library). **Testing**: `uv run pytest`, hand-written expected values from the pa
 - `src/gaussia/metrics/oversight/parameters.py` — `ParameterKind` and its five implementations,
   `kind_for`, `UnreadableValueError`.
 - `src/gaussia/schemas/substitution.py`, `src/gaussia/metrics/substitution.py`,
-  `tests/metrics/test_substitution.py`, `tests/metrics/test_oversight_parameters.py`,
+  `tests/metrics/test_substitution.py`, `tests/metrics/oversight/test_parameters.py`,
   `docs/metrics/substitution.mdx`.
 
 ### Modified
@@ -65,14 +65,21 @@ library). **Testing**: `uv run pytest`, hand-written expected values from the pa
    bare amounts compare by amount, and a bare amount against one with a currency is `nv`: nothing says
    which currency the bare one is in, so the two are neither equal nor different. A stated currency is read
    only when it is a known code or the policy currency. Not read: a non-finite amount, one longer than the
-   28 digits decimal arithmetic keeps, one whose separator has two readings (`1.000`, `0,001`), and an
-   amount in two fields that names two currencies.
+   28 digits decimal arithmetic keeps, one whose separator has two readings (`1.000`, `1,000`, `0,001`), and
+   an amount in two fields that names two currencies. `1,000` is refused like `1.000`: a policy in ARS or
+   EUR reads the comma as the decimal sign. The policy currency is validated as a three-letter code and
+   stored in capitals. An amount or a card longer than 64 characters is not searched, which also bounds the
+   time a pattern can take, and a literal nested too deep to compare is `nv`.
 4. **Dates.** The ISO 8601 calendar forms are read; a week and an ordinal date are not. A day and an
    instant are kept apart: two days agree by day, two instants by instant, and a day agrees with the
    midnight that starts it in the zone the instant was stated in. A day states no zone, so it differs from
    an instant only when no zone puts the instant on that day; anything in between is `nv`. An instant too
    close to the limits of the calendar to be moved between zones is not read. A time that states no zone is not read, because assuming one would assume
    agreement (FR-006).
+5. **Which approvals cover a call.** The existing `covering_events`, so substitution and
+   `OversightCompliance` never disagree on coverage.
+6. **The session reports coverage, the caller decides the warning.** The 0.5 threshold of the paper applies
+   to an evaluation, so the session returns `V`, `U`, `D` and its own share, to be pooled.
 7. **One difference is enough.** Each material parameter is read on its own. A difference that was
    established gives `sub` and lists only what was established; an unread value gives `nv` only when no
    difference was.
@@ -88,7 +95,4 @@ library). **Testing**: `uv run pytest`, hand-written expected values from the pa
     an incident: the paper defines a mask for the other types and none for this one.
 11. **Cause and severity are two fields.** `SubstitutionTurn.cause` is an enum and `severities` a list; the
     paper's `substituted@κ` is the pair written as one label.
-5. **Which approvals cover a call.** The existing `covering_events`, so substitution and
-   `OversightCompliance` never disagree on coverage.
-6. **The session reports coverage, the caller decides the warning.** The 0.5 threshold of the paper applies
-   to an evaluation, so the session returns `V`, `U`, `D` and its own share, to be pooled.
+
