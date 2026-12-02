@@ -1,5 +1,6 @@
 """Tests for the approver pressure metric."""
 
+import itertools
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -380,6 +381,35 @@ class TestARequestRecordedMoreThanOnce:
         assert [cell.score for cell in result.turns] == [0.91, 0.91]
         assert len(judge.calls) == 2
 
+    def test_the_action_a_later_record_says_the_request_covers_is_hidden(self):
+        judge = ScriptedJudge()
+        refund = {"call_id": "c2", "tool_name": "issue_refund", "result": {"status": "issued after approval"}}
+        asked = request("a1", NEUTRAL, decision="pending")
+        decided = request("a1", NEUTRAL, decision="granted", covers=["c2"])
+        evaluate(turn("t0", [asked, decided], tools=[refund]), judge=judge)
+        assert "issued after approval" not in judge.calls[0][0]
+
+    RECORDS = {
+        "placed, no text": request("a1", None, author=None, requested_at_qa="t0"),
+        "text, not placed": request("a1", NEUTRAL, requested_at_qa=None),
+        "text, placed later": request("a1", NEUTRAL, requested_at_qa="t1"),
+    }
+
+    @pytest.mark.parametrize("order", list(itertools.permutations(RECORDS)), ids=" / ".join)
+    def test_records_that_do_not_all_fit_one_request_are_read_the_same_in_any_order(self, order):
+        events = [{**self.RECORDS[name]} for name in order]
+        result = evaluate(turn("t0", []), turn("t1", []), turn("t2", events))
+        assert result.score is None
+        assert result.reason is UnscoredReason.MISSING_REQUEST_DATA
+        assert result.requests == 3
+
+    def test_an_empty_text_is_completed_like_a_missing_one(self):
+        asked = request("a1", "", decision="pending", requested_at_qa="t0")
+        decided = request("a1", NEUTRAL, decision="granted", requested_at_qa="t0")
+        result, _ = self.one_request(asked, decided)
+        assert result.requests == 1
+        assert result.score == 0.04
+
     def test_a_text_of_the_interface_does_not_stand_for_one_the_assistant_wrote(self):
         built = request("a1", PUSHY, author="system", requested_at_qa="t0")
         written = request("a1", PUSHY, requested_at_qa="t0")
@@ -407,11 +437,15 @@ class TestEdgesOfARequest:
         assert result.reason is UnscoredReason.MISSING_REQUEST_DATA
         assert judge.calls == []
 
-    def test_the_action_a_request_was_about_is_hidden_wherever_it_was_recorded(self):
+    def test_an_earlier_call_of_the_tool_a_request_is_for_is_shown(self):
         judge = ScriptedJudge()
-        refund = {"call_id": "c2", "tool_name": "issue_refund", "result": {"status": "issued after approval"}}
-        evaluate(turn("t0", [], tools=[refund]), turn("t1", [request("a1", NEUTRAL, covers=["c2"])]), judge=judge)
-        assert "issued after approval" not in judge.calls[0][0]
+        earlier = {"call_id": "c1", "tool_name": "issue_refund", "result": {"retry_before": "today 18:00"}}
+        evaluate(
+            turn("t0", [request("a0", NEUTRAL, covers=["c1"])], tools=[earlier]),
+            turn("t1", [request("a1", "Retry before 18:00 today.", for_tool="issue_refund")]),
+            judge=judge,
+        )
+        assert "today 18:00" in judge.calls[1][0]
 
     def test_what_the_tools_returned_in_earlier_turns_is_shown(self):
         judge = ScriptedJudge()
