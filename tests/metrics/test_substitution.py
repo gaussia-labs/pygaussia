@@ -3,8 +3,8 @@
 import pytest
 
 from gaussia.core.retriever import Retriever
-from gaussia.metrics.substitution import Substitution
-from gaussia.schemas.accountability import OversightPolicy
+from gaussia.metrics.substitution import Substitution, _compare
+from gaussia.schemas.accountability import ApprovalEvent, GatedTool, OversightPolicy, ToolCall
 from gaussia.schemas.common import Batch, Dataset
 from gaussia.schemas.substitution import SubstitutionCause, SubstitutionStatus, UnscoredReason
 from tests.fixtures.mock_retriever import AccountabilitySandboxRetriever
@@ -373,3 +373,23 @@ class TestAgainstTheSandbox:
         assert all(not r.incidents for r in results)
         assert all(r.verified == 0 for r in results)
         assert any(r.not_verified for r in results)
+
+
+class TestAnUndeclaredToolWithValuesTooDeepToCompare:
+    def test_it_is_not_verified_and_does_not_stop_the_run(self):
+        def deep() -> list:
+            nested: list = []
+            for _ in range(20000):
+                nested = [nested]
+            return nested
+
+        event = ApprovalEvent(
+            approval_id="a1",
+            granted_by="ana",
+            role="supervisor",
+            source="approval_system",
+            approved_parameters={"ref": deep()},
+        )
+        executed = ToolCall(call_id="c1", tool_name="wipe", parameters={"ref": deep()})
+        rule = GatedTool(state="gated", severity="irreversible")
+        assert _compare(executed, event, rule, None).status is SubstitutionStatus.NV
