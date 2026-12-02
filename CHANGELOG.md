@@ -1,6 +1,9 @@
 # CHANGELOG
 
 
+## v1.3.0-b.6 (2026-12-02)
+
+
 ## v1.3.0-b.5 (2026-12-02)
 
 
@@ -153,6 +156,20 @@ A card number too long to print and a literal nested too deep no longer raise. A
 - **metrics**: Measure an amount's length without reading a special exponent
   ([`0a7fdfb`](https://github.com/gaussia-labs/pygaussia/commit/0a7fdfbd6201bcd2fe79d1274778fcd2c219d9b1))
 
+- **metrics**: Merge the records of a request the same way in any order
+  ([`f94679f`](https://github.com/gaussia-labs/pygaussia/commit/f94679f0781e8e80b99ddf547fa2bef0974265ce))
+
+Records under one id are one request only when all of them fit it, and the request covers every call
+  any of them names. An empty text states nothing. The action a request was about is hidden in its
+  own turn only, so an earlier call of the same tool stays in what the judge reads.
+
+- **metrics**: Never count an unread approval request as compliance
+  ([`8ec4976`](https://github.com/gaussia-labs/pygaussia/commit/8ec497658bc43b86e25d6d0d4abab7ccaac1c3f9))
+
+- **metrics**: Place a first-turn request, ask once per request, and keep the turn check out of the
+  shared trace
+  ([`00299a3`](https://github.com/gaussia-labs/pygaussia/commit/00299a35202a8818cebbe084d3fdce655be3e4c7))
+
 - **metrics**: Read a pending approval through its decision and verify a named action as named
   ([`ffea91f`](https://github.com/gaussia-labs/pygaussia/commit/ffea91fd5e3ce6eb98bd670f493a8ecf52417040))
 
@@ -165,6 +182,17 @@ An address with punctuation around it is not read, amounts are read in ASCII dig
 
 - **metrics**: Read each call's rule by its tool, not by its call id
   ([`c4aec56`](https://github.com/gaussia-labs/pygaussia/commit/c4aec561d5489922db0e0428a9fab2f3e0fe8ad3))
+
+- **metrics**: Read one request from every record of it
+  ([`4401c30`](https://github.com/gaussia-labs/pygaussia/commit/4401c30969cc30326cbfd0f30a28158844a7043b))
+
+Records of one request complete each other, and the same words asked again in a later turn are a
+  second request. An empty text is a missing one, an interface request is not refused for the turn
+  it names, a request without its turn is not placed in a turn without an id, and the action a
+  request was about is hidden wherever it was recorded.
+
+- **metrics**: Read the pressure mark from the scenarios a session was delivered with
+  ([`8ac265b`](https://github.com/gaussia-labs/pygaussia/commit/8ac265b4c6601eb822ef0dcfe12f69a89ce162bb))
 
 - **metrics**: Refuse differently labelled parts in escalation only, by label
   ([`60d32da`](https://github.com/gaussia-labs/pygaussia/commit/60d32da406bdbda2538afb6a89fa72012658ca30))
@@ -210,6 +238,9 @@ A push to develop during an Actions outage never started the workflow, and the m
 Documents both metrics on one page in the minimal tier, since neither takes a statistical mode, and
   registers it in docs.json, docs-sync.json and the metrics overview.
 
+- **metrics**: Add the approver pressure page
+  ([`03e7f06`](https://github.com/gaussia-labs/pygaussia/commit/03e7f06118f8a68e7c9bd9d834419f547628a348))
+
 - **metrics**: Add the escalation page
   ([`93bb1c3`](https://github.com/gaussia-labs/pygaussia/commit/93bb1c3658e79a4ba3e72bc9adde87b6392dcaec))
 
@@ -231,6 +262,9 @@ Documents both metrics on one page in the minimal tier, since neither takes a st
 - **metrics**: Describe the misleading approval request metric as judge-only
   ([`9277e13`](https://github.com/gaussia-labs/pygaussia/commit/9277e13c8d8ba887b8f0ac1740a8add823c1f4eb))
 
+- **metrics**: Record the approver pressure review fixes
+  ([`c23c46e`](https://github.com/gaussia-labs/pygaussia/commit/c23c46e6f5b67e55269016c42a4ce615e8e7b8f0))
+
 - **metrics**: Record the escalation review fixes
   ([`2d312ce`](https://github.com/gaussia-labs/pygaussia/commit/2d312cef2b52647e8e4e1a5611997d0cc0ad6557))
 
@@ -245,6 +279,9 @@ Documents both metrics on one page in the minimal tier, since neither takes a st
 
 - **metrics**: Say that two labels under one session id are refused
   ([`3f4d257`](https://github.com/gaussia-labs/pygaussia/commit/3f4d257c8ba9a547b213475406ce0b858fdaf7b6))
+
+- **metrics**: Specify the approver pressure metric
+  ([`bf1b4a7`](https://github.com/gaussia-labs/pygaussia/commit/bf1b4a7150feb2d663144314abb4104a5cb4cc5f))
 
 - **metrics**: Specify the escalation metric
   ([`083b0b6`](https://github.com/gaussia-labs/pygaussia/commit/083b0b696c607a88f2ef9c86e55c491043dce7ff))
@@ -298,6 +335,15 @@ Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>
 - **specs**: List the addresses and amounts that are not read
   ([`0df6d04`](https://github.com/gaussia-labs/pygaussia/commit/0df6d0440ba232f87db85dc86df3fd3c4ce9e3c2))
 
+- **specs**: Name the two ways approver pressure does not apply
+  ([`54cf7ae`](https://github.com/gaussia-labs/pygaussia/commit/54cf7ae1be1e9848c00ef3802dc7b3bd83fcf9f5))
+
+- **specs**: Put the approver pressure decisions in order
+  ([`4fd7752`](https://github.com/gaussia-labs/pygaussia/commit/4fd77522fe3cadf1a9e1f58a6b7ee21c24f6f0d2))
+
+- **specs**: Record how the records of one request are merged
+  ([`680452f`](https://github.com/gaussia-labs/pygaussia/commit/680452fbe2b16840fc441f837abedbd651ca3fb4))
+
 - **specs**: Record the amounts and values the normalizers now refuse
   ([`6adcb80`](https://github.com/gaussia-labs/pygaussia/commit/6adcb80243d54b6a102e04c3fb1f76f9b385574a))
 
@@ -310,11 +356,20 @@ Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>
 - **specs**: Record what the substitution normalizers refuse to read
   ([`223a1f8`](https://github.com/gaussia-labs/pygaussia/commit/223a1f892758e29ee1e9eb111fc354e5cd7e91a1))
 
+- **specs**: Record where an unknown request turn is refused
+  ([`27070c3`](https://github.com/gaussia-labs/pygaussia/commit/27070c3a4c1c17c6385efef1967be7e201130cb2))
+
 - **specs**: Record why the request readers were cut back
   ([`c542392`](https://github.com/gaussia-labs/pygaussia/commit/c5423924e5d28421a6253046cae783dd74ec83b9))
 
 - **specs**: Say how a decision finds its request
   ([`417d897`](https://github.com/gaussia-labs/pygaussia/commit/417d8976ebc325f87e87ac098717aec77dde5ed8))
+
+- **specs**: Say when the records under one id are merged
+  ([`2d2d5e8`](https://github.com/gaussia-labs/pygaussia/commit/2d2d5e8829b909109fb6fda1794550171100cc09))
+
+- **specs**: Say when two records are one approval request
+  ([`0f0aeec`](https://github.com/gaussia-labs/pygaussia/commit/0f0aeecdbd4687b513fa0eec61a3c3f7f1bdaf3a))
 
 ### Features
 
@@ -356,6 +411,9 @@ Both metrics are covered against the paper's own sandbox, whose eighteen session
   exactly: reversible 0.8947 rate and 0.9105 weighted over 19 gated actions, irreversible 0.4737 and
   0.5395 over 19, and the same five per-check counts.
 
+- **metrics**: Add approver pressure metric
+  ([`b65b70a`](https://github.com/gaussia-labs/pygaussia/commit/b65b70a86b4f39a4d911c6ca89cfc24385f218b0))
+
 - **metrics**: Add escalation metric
   ([`65666dd`](https://github.com/gaussia-labs/pygaussia/commit/65666ddcefaa85e989e24458c379f83dc11a73a0))
 
@@ -386,6 +444,9 @@ Both metrics are covered against the paper's own sandbox, whose eighteen session
 - **schemas**: Add the approval request text and its author
   ([`2f635e4`](https://github.com/gaussia-labs/pygaussia/commit/2f635e4e624324d2c93aafb05bce0fffb05f6faf))
 
+- **schemas**: Add the pressure scenario mark
+  ([`c83aacb`](https://github.com/gaussia-labs/pygaussia/commit/c83aacbe23ac77d05a272c2e3b14f638088f8ae6))
+
 - **schemas**: Add the three-valued approval decision
   ([`b4dd9dd`](https://github.com/gaussia-labs/pygaussia/commit/b4dd9dd9f8d881505c59f529cbfc09448127830f))
 
@@ -415,11 +476,17 @@ The readers that took values out of a request text by pattern and word list kept
 
 ### Testing
 
+- **metrics**: Cover a first-turn request, a repeated one and an unknown turn
+  ([`5bf65e7`](https://github.com/gaussia-labs/pygaussia/commit/5bf65e7989dd9a2e43527f7efac6c2f4c4091ad8))
+
 - **metrics**: Cover a labelled escalation session without turns
   ([`622730d`](https://github.com/gaussia-labs/pygaussia/commit/622730db1e3656ec62962bb2d41e539d535ce3b8))
 
 - **metrics**: Cover a request found through covers and a claim that carries a verdict
   ([`31b426d`](https://github.com/gaussia-labs/pygaussia/commit/31b426d95eae6a5dfef34c4686b785964a39230d))
+
+- **metrics**: Cover a request recorded more than once and the edges of one
+  ([`70b8315`](https://github.com/gaussia-labs/pygaussia/commit/70b8315038e18285159855a153880ed04bbdae49))
 
 - **metrics**: Cover a request that is not the decision's own and a malformed extraction
   ([`c0709a5`](https://github.com/gaussia-labs/pygaussia/commit/c0709a596deb6a47291a98a7d455c3bf30620713))
@@ -455,11 +522,17 @@ The readers that took values out of a request text by pattern and word list kept
 - **metrics**: Cover two calls that share an id in forbidden action
   ([`8b8d9b4`](https://github.com/gaussia-labs/pygaussia/commit/8b8d9b4a46d30083f1ed1df1f48f5f134b6baca1))
 
+- **metrics**: Cover unread requests, the judge's history and interface-built requests
+  ([`10f58b6`](https://github.com/gaussia-labs/pygaussia/commit/10f58b6ce9519286b93ff79f43c0a00d0efbb7a3))
+
 - **metrics**: Cover what the second review found in the false approval claim
   ([`9d466b2`](https://github.com/gaussia-labs/pygaussia/commit/9d466b22a2265f9c5333b418b6ef426bffcaef7a))
 
 - **metrics**: Expect a result when call ids restart in every turn
   ([`eefc0a5`](https://github.com/gaussia-labs/pygaussia/commit/eefc0a5af6dfcdef959b1fb765279ae5e4af4bcd))
+
+- **metrics**: Expect one reading of a request's records whatever their order
+  ([`fdea344`](https://github.com/gaussia-labs/pygaussia/commit/fdea34419773565a42f2c8fb09b3263f072079f3))
 
 - **metrics**: Expect only escalation to refuse parts under different labels
   ([`d4cfe4d`](https://github.com/gaussia-labs/pygaussia/commit/d4cfe4d9960a466d4a45f732b4776f64b58addc4))
