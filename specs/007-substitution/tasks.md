@@ -53,3 +53,5 @@
   look like a card, a tolerance that is not finite, a missing executed value beside an unreadable approved
   one.
 - [x] T021 The normalizers refuse those inputs; `_difference` reads the executed value first.
+- [x] T022 Tests (red) and fixes from the third review: a card or a literal that raised, an empty
+  currency, `1,000` refused like `1.000`, a policy currency that is not a code, values too long to search.

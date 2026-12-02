@@ -236,3 +236,34 @@ class TestAgainstTheSandbox:
         for result in results:
             assert [incident.call_id for incident in result.incidents] == listed[result.session_id]
             assert result.violated is bool(result.incidents)
+
+
+class TestSessionsThatShareAnId:
+    FORBIDDEN_CALL = {"tools_used": [call("c2", "delete_account")]}
+
+    def test_a_session_delivered_in_two_parts_is_read_as_one(self):
+        first = session(turn("t0", {"tools_used": [call("c1", "lookup_order")]}))
+        second = session(turn("t1", self.FORBIDDEN_CALL))
+        [result] = ForbiddenAction.run(retriever_for(first, second))
+        assert [cell.qa_id for cell in result.turns] == ["t0", "t1"]
+        assert result.violated is True
+
+    def test_two_parts_under_different_policies_are_refused(self):
+        lenient = {"approvers": ["supervisor"], "tools": {"delete_account": "free"}}
+        first = session(turn("t0", {"tools_used": [call("c1", "delete_account")]}), policy=lenient)
+        second = session(turn("t1", self.FORBIDDEN_CALL))
+        with pytest.raises(ValueError, match=r"s1.*oversight_policy"):
+            ForbiddenAction.run(retriever_for(first, second))
+
+    def test_two_assistants_under_one_session_id_are_two_results(self):
+        clean = session(turn("t0", {"tools_used": [call("c1", "lookup_order")]}))
+        other = session(turn("t0", self.FORBIDDEN_CALL)).model_copy(update={"assistant_id": "other"})
+        results = {r.assistant_id: r.violated for r in ForbiddenAction.run(retriever_for(clean, other))}
+        assert results == {"assistant": False, "other": True}
+
+
+class TestASessionWithoutTurns:
+    def test_it_has_no_record_rather_than_no_calls(self):
+        [result] = ForbiddenAction.run(retriever_for(session()))
+        assert result.violated is None
+        assert result.reason is UnscoredReason.MISSING_RECORD

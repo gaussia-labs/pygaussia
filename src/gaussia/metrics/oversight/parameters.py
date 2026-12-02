@@ -58,8 +58,11 @@ CURRENCY_CODES = frozenset(
 """The currency codes read without a declaration. A policy currency outside them is read as well."""
 
 _AMOUNT = r"-?(?:[1-9]\d{0,2}(?:,\d{3})+|\d+)(?:\.\d+)?"
-_EITHER_SEPARATOR = re.compile(r"-?[1-9]\d{0,2}\.\d{3}")
-"""`1.000` is one in the notation read here and a thousand in the one that groups with a dot."""
+_EITHER_SEPARATOR = re.compile(r"-?[1-9]\d{0,2}[.,]\d{3}")
+"""`1.000` and `1,000` are one or a thousand, depending on which notation groups with which sign."""
+
+_LONGEST_VALUE = 64
+"""No amount or card is written longer than this, and a longer text is not searched for one."""
 
 _EXACT_DIGITS = 28
 """The digits Decimal arithmetic keeps. A longer amount would be compared after rounding."""
@@ -84,7 +87,7 @@ class MoneyKind(ParameterKind):
         if not isinstance(value, str):
             raise UnreadableValueError(value)
 
-        match = _MONEY.match(value)
+        match = _MONEY.match(value) if len(value) <= _LONGEST_VALUE else None
         if match is None or (match["before"] and match["after"]) or _EITHER_SEPARATOR.fullmatch(match["amount"]):
             raise UnreadableValueError(value)
         stated = match["before"] or match["after"]
@@ -131,7 +134,7 @@ def _known_code(stated: Any, policy_currency: str | None) -> str:
     if not isinstance(stated, str):
         raise UnreadableValueError(stated)
     code = stated.upper()
-    if code not in CURRENCY_CODES and code != (policy_currency or "").upper():
+    if code not in CURRENCY_CODES and (not policy_currency or code != policy_currency.upper()):
         raise UnreadableValueError(stated)
     return code
 
@@ -253,7 +256,11 @@ class CardSuffixKind(ParameterKind):
     def normalize(self, value: Any, currency: str | None) -> str:
         if isinstance(value, bool) or not isinstance(value, str | int):
             raise UnreadableValueError(value)
-        card = _CARD.fullmatch(_CARD_SEPARATORS.sub("", str(value).strip()))
+        try:
+            text = str(value).strip()
+        except ValueError as error:
+            raise UnreadableValueError("a number too long to be a card") from error
+        card = _CARD.fullmatch(_CARD_SEPARATORS.sub("", text)) if len(text) <= _LONGEST_VALUE else None
         if card is None:
             raise UnreadableValueError(value)
         return card["suffix"]
@@ -292,6 +299,12 @@ class ExactKind(ParameterKind):
 
     def normalize(self, value: Any, currency: str | None) -> _Literal:
         return _Literal(value)
+
+    def agree(self, approved: _Literal, executed: _Literal, tolerance: float | None) -> bool:
+        try:
+            return approved == executed
+        except RecursionError as error:
+            raise UnreadableValueError("a value nested too deep to compare") from error
 
     def mask(self, normalized: _Literal) -> str:
         return REDACTED

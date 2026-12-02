@@ -48,3 +48,6 @@
 - [x] T020 `_Decision` replaces the bare dictionaries; `EscalationLabel` and `OversightScenario` move out of
   `schemas/accountability.py`.
 - [x] T021 A labelled session without turns is not evaluated, `missing_record`. (FR-007)
+- [x] T022 Tests for the placement of a result, mixed actions before a handoff, denied requests, the
+  `escalated` flag of an `act` session and repeated call ids. Parts of a session under different labels are
+  refused. Docs and spec say the placement rule per label.

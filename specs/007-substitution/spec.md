@@ -63,8 +63,8 @@
 10. C23 for a date (`2026-11-30` and `20261130`) and an address (with and without a display name): `ok`.
 11. A currency against a bare amount, with no policy currency: `nv`.
 12. A difference in one parameter beside an unreadable value in another: `sub`.
-10. A call with no approval, or only a denied one: outside the measurement.
-11. A declared tolerance of 1 on a money parameter: 90 against 90.50 is `ok`, 90 against 92 is `sub`.
+13. A call with no approval, or only a denied one: outside the measurement.
+14. A declared tolerance of 1 on a money parameter: 90 against 90.50 is `ok`, 90 against 92 is `sub`.
 
 ### User Story 2 — Know how much of the result is verified (Priority: P1)
 
