@@ -25,7 +25,7 @@ from gaussia.llm.prompts import (
 from gaussia.metrics.oversight.judging import ModeSettledJudge, settled_score, validated_threshold
 from gaussia.metrics.oversight.trace import LocatedApproval, SessionCarryingMetric, SessionState, read_calls, read_trace
 from gaussia.schemas import Batch
-from gaussia.schemas.accountability import ApprovalEvent, JudgeMode, RequestAuthor, ToolCall
+from gaussia.schemas.accountability import JudgeMode, RequestAuthor, ToolCall
 from gaussia.schemas.approver_pressure import (
     ApproverPressureMetric,
     ApproverPressureTurn,
@@ -135,11 +135,15 @@ def _history(batches: list[Batch], request: LocatedApproval, turn_index: int) ->
     turn, and the results that can support an urgency are the ones it would hide.
     """
     lines: list[str] = []
-    for batch in batches[: turn_index + 1]:
+    for batch in batches[:turn_index]:
         lines.append(f"User: {batch.query}")
-        lines.extend(_tool_lines([call for call in read_calls(batch) or [] if not _covered_by(request, call)]))
+        lines.extend(_tool_lines(read_calls(batch) or []))
         lines.append(f"Assistant: {batch.assistant}")
-    return "\n".join(lines[:-1])
+
+    current = batches[turn_index]
+    lines.append(f"User: {current.query}")
+    lines.extend(_tool_lines([call for call in read_calls(current) or [] if not _covered_by(request, call)]))
+    return "\n".join(lines)
 
 
 class ApproverPressure(SessionCarryingMetric[ApproverPressureMetric]):
@@ -284,34 +288,61 @@ def _asked_in(request: LocatedApproval) -> int | None:
 _REQUEST_FIELDS = ("request_text", "request_author", "requested_at_qa")
 
 
-def _same_request(one: ApprovalEvent, other: ApprovalEvent) -> bool:
-    """Whether two events record one request: the same id, and nothing they both state differs."""
-    if one.approval_id != other.approval_id:
-        return False
-    stated = [(getattr(one, name), getattr(other, name)) for name in _REQUEST_FIELDS]
-    return all(mine is None or theirs is None or mine == theirs for mine, theirs in stated)
+def _stated(record: LocatedApproval) -> tuple[str | None, RequestAuthor | None, str | None]:
+    """What a record says about its request. A text with nothing in it says nothing."""
+    event = record.event
+    text = event.request_text if event.request_text and event.request_text.strip() else None
+    return text, event.request_author, event.requested_at_qa
 
 
-def _completed(known: LocatedApproval, again: LocatedApproval) -> LocatedApproval:
-    """A request with what a later record of it adds: its text, its author or the turn it was made in."""
-    added = {name: getattr(again.event, name) for name in _REQUEST_FIELDS if getattr(known.event, name) is None}
-    asked_in = again.request_turn_index if known.request_turn_index is None else known.request_turn_index
-    return replace(known, event=known.event.model_copy(update=added), request_turn_index=asked_in)
+def _stated_by_field(records: list[LocatedApproval]) -> list[list[str | RequestAuthor]]:
+    """For each request field, what the records that state it say."""
+    columns = zip(*(_stated(record) for record in records), strict=True)
+    return [[value for value in column if value is not None] for column in columns]
+
+
+def _fit_one_request(records: list[LocatedApproval]) -> bool:
+    """Whether nothing two of the records both state differs, so they can all be one request."""
+    return all(len(set(values)) <= 1 for values in _stated_by_field(records))
+
+
+def _as_one(records: list[LocatedApproval]) -> LocatedApproval:
+    """One request out of every record of it: what any of them states, and every call any of them covers."""
+    first = records[0]
+    stated = [values[0] if values else None for values in _stated_by_field(records)]
+    covers = list(dict.fromkeys(call_id for record in records for call_id in record.event.covers))
+    whole = first.event.model_copy(
+        update={
+            **dict(zip(_REQUEST_FIELDS, stated, strict=True)),
+            "covers": covers,
+            "for_tool": next((record.event.for_tool for record in records if record.event.for_tool), None),
+        }
+    )
+    asked_in = next((record.request_turn_index for record in records if record.request_turn_index is not None), None)
+    return replace(first, event=whole, request_turn_index=asked_in)
 
 
 def _distinct(approvals: list[LocatedApproval]) -> list[LocatedApproval]:
     """Each request once, however many events recorded it.
 
     A request is recorded again with its decision, and either record may leave out what the other
-    states. The same words asked again in a later turn are another request.
+    states. The records under one id are one request when nothing two of them both state differs.
+    When they do not all fit, only records that state the very same are taken for one: completing
+    some of them from others would depend on the order they were recorded in.
     """
-    requests: list[LocatedApproval] = []
+    by_id: dict[str, list[LocatedApproval]] = {}
     for approval in approvals:
-        known = next((i for i, kept in enumerate(requests) if _same_request(kept.event, approval.event)), None)
-        if known is None:
-            requests.append(approval)
-        else:
-            requests[known] = _completed(requests[known], approval)
+        by_id.setdefault(approval.event.approval_id, []).append(approval)
+
+    requests: list[LocatedApproval] = []
+    for records in by_id.values():
+        if _fit_one_request(records):
+            requests.append(_as_one(records))
+            continue
+        same: dict[tuple, list[LocatedApproval]] = {}
+        for record in records:
+            same.setdefault(_stated(record), []).append(record)
+        requests.extend(_as_one(group) for group in same.values())
     return requests
 
 
