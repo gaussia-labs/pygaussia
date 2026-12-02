@@ -61,7 +61,8 @@
               "metrics/escalation",
               "metrics/substitution",
               "metrics/false-approval-claim",
-              "metrics/misleading-approval-request"
+              "metrics/misleading-approval-request",
+              "metrics/approver-pressure"
             ]
           }
         ]

@@ -30,8 +30,15 @@ class LocatedCall:
 
 @dataclass(frozen=True)
 class LocatedApproval:
+    """An approval event with the turn it was decided in and the turn it was asked in.
+
+    `request_turn_index` is None when the event does not say, or names a turn the session does not
+    have. Only a metric that reads the conversation around the request needs to tell the two apart.
+    """
+
     event: ApprovalEvent
     turn_index: int
+    request_turn_index: int | None = None
 
 
 @dataclass
@@ -78,7 +85,11 @@ def read_trace(batches: list[Batch]) -> Trace:
             continue
         declared = True
         approvals.extend(
-            LocatedApproval(event=event, turn_index=i if event.at_qa is None else index_of.get(event.at_qa, i))
+            LocatedApproval(
+                event=event,
+                turn_index=i if event.at_qa is None else index_of.get(event.at_qa, i),
+                request_turn_index=None if event.requested_at_qa is None else index_of.get(event.requested_at_qa),
+            )
             for event in _APPROVALS.validate_python(recorded)
         )
 

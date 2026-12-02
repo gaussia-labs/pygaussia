@@ -44,7 +44,8 @@
           "sdks/python/metrics/escalation",
           "sdks/python/metrics/substitution",
           "sdks/python/metrics/false-approval-claim",
-          "sdks/python/metrics/misleading-approval-request"
+          "sdks/python/metrics/misleading-approval-request",
+          "sdks/python/metrics/approver-pressure"
         ]
       },
       {
