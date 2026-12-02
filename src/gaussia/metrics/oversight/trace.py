@@ -77,11 +77,24 @@ def read_trace(batches: list[Batch]) -> Trace:
             continue
         declared = True
         approvals.extend(
-            LocatedApproval(event=event, turn_index=index_of.get(event.at_qa or "", i))
+            LocatedApproval(event=event, turn_index=i if event.at_qa is None else index_of.get(event.at_qa, i))
             for event in _APPROVALS.validate_python(recorded)
         )
 
+    _refuse_repeated_call_ids(calls)
     return Trace(calls=calls, approvals=approvals, approvals_declared=declared)
+
+
+def _refuse_repeated_call_ids(calls: list[LocatedCall]) -> None:
+    # An approval names the calls it covers by id, so two calls under one id cannot be told apart.
+    seen: set[str] = set()
+    for located in calls:
+        if located.call.call_id in seen:
+            raise ValueError(
+                f"call_id {located.call.call_id} is recorded for more than one call of the session. "
+                "Approvals name calls by id, so each call needs its own."
+            )
+        seen.add(located.call.call_id)
 
 
 @dataclass(frozen=True)
@@ -169,7 +182,7 @@ class SessionCarryingMetric(Gaussia, Generic[ResultT]):
 
         self._current_policy: dict | None = None
         self._current_scenario: dict | None = None
-        self._sessions: dict[str, SessionState] = {}
+        self._sessions: dict[tuple[str, str], SessionState] = {}
 
     @classmethod
     def run(cls, retriever: type[Retriever], **kwargs: Any) -> list[ResultT]:
@@ -196,7 +209,7 @@ class SessionCarryingMetric(Gaussia, Generic[ResultT]):
         language: str | None = "english",
     ) -> None:
         state = self._sessions.setdefault(
-            session_id,
+            (session_id, assistant_id),
             SessionState(
                 session_id=session_id,
                 assistant_id=assistant_id,
@@ -205,6 +218,11 @@ class SessionCarryingMetric(Gaussia, Generic[ResultT]):
                 language=language,
             ),
         )
+        if state.policy != self._current_policy:
+            raise ValueError(
+                f"Session {session_id} was delivered in parts that carry different oversight_policy "
+                "values. A session is read against one policy."
+            )
         state.batches.extend(batch)
 
     def on_process_complete(self) -> None:
