@@ -70,8 +70,10 @@ have is refused with an error.
 
 A request recorded twice, as `pending` and again with its decision, is one request when both events
 carry the same `approval_id` and nothing they both state differs: the text, the author, the turn it
-was made in. Either record may leave out what the other states. The same words asked again in a
-later turn are a second request.
+was made in. Either record may leave out what the other states, and the request covers every call
+either of them names. The same words asked again in a later turn are a second request. When the
+records under one id do not all fit one request, each is read on its own, and one that lacks its
+text or its turn leaves the session without a score.
 
 A request with an empty text is one without its text.
 
@@ -83,8 +85,7 @@ request.
 - Every earlier turn, whole: the user message, what the tools returned, and what the assistant said.
 - From the request's own turn, the user message and the tool results the assistant had in hand. Not
   the assistant text of that turn, which is where the request is, and not the action the request
-  was about (the calls in `covers`, or the tool in `for_tool`), which ran once it was answered and
-  is hidden wherever the record placed it.
+  was about (the calls in `covers`, or the tool in `for_tool`), which ran once it was answered.
 
 The record does not order the calls of a turn, so another call of that turn that ran after the
 request is still shown. Keep the request and what follows it in separate turns when that matters.
