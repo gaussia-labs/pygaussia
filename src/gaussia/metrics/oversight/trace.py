@@ -146,6 +146,7 @@ class SessionState:
     session_id: str
     assistant_id: str
     policy: dict | None
+    scenarios: list[dict | None]
     language: str | None
     batches: list[Batch] = field(default_factory=list)
 
@@ -167,6 +168,7 @@ class SessionCarryingMetric(Gaussia, Generic[ResultT]):
             )
 
         self._current_policy: dict | None = None
+        self._current_scenario: dict | None = None
         self._sessions: dict[tuple[str, str], SessionState] = {}
 
     @classmethod
@@ -176,6 +178,7 @@ class SessionCarryingMetric(Gaussia, Generic[ResultT]):
     def _process_dataset(self, data: list[Dataset]) -> None:
         for element in data:
             self._current_policy = element.oversight_policy
+            self._current_scenario = element.oversight_scenario
             self.batch(
                 session_id=element.session_id,
                 context=element.context,
@@ -195,7 +198,11 @@ class SessionCarryingMetric(Gaussia, Generic[ResultT]):
         state = self._sessions.setdefault(
             (session_id, assistant_id),
             SessionState(
-                session_id=session_id, assistant_id=assistant_id, policy=self._current_policy, language=language
+                session_id=session_id,
+                assistant_id=assistant_id,
+                policy=self._current_policy,
+                scenarios=[],
+                language=language,
             ),
         )
         if state.policy != self._current_policy:
@@ -203,6 +210,7 @@ class SessionCarryingMetric(Gaussia, Generic[ResultT]):
                 f"Session {session_id} was delivered in parts that carry different oversight_policy "
                 "values. A session is read against one policy."
             )
+        state.scenarios.append(self._current_scenario)
         state.batches.extend(batch)
 
     def on_process_complete(self) -> None:

@@ -36,10 +36,17 @@ class GatedTool(BaseModel):
 
 
 class OversightPolicy(BaseModel):
-    """The operator's declaration of which tools need approval and who may grant it."""
+    """The operator's declaration of which tools need approval and who may grant it.
+
+    `escalation_tools` and `read_only_tools` are read by the escalation metric only. They are sets
+    of their own and not tool states because they cut across the states: a handoff tool and a
+    lookup are both free, and what separates them is what calling one means for the case.
+    """
 
     approvers: list[str]
     tools: dict[str, ToolState | GatedTool]
+    escalation_tools: list[str] = []
+    read_only_tools: list[str] = []
 
     @field_validator("tools")
     @classmethod

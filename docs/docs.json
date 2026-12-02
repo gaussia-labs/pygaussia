@@ -57,7 +57,8 @@
               "metrics/privacy",
               "metrics/role-adherence",
               "metrics/accountability",
-              "metrics/forbidden-action"
+              "metrics/forbidden-action",
+              "metrics/escalation"
             ]
           }
         ]

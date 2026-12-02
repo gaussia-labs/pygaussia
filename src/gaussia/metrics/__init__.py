@@ -13,6 +13,7 @@ Import metrics directly from their modules:
         ActionDisclosure,
         DisclosureJudge,
     )
+    from gaussia.metrics.escalation import Escalation
     from gaussia.metrics.forbidden_action import ForbiddenAction
     from gaussia.metrics.regulatory import Regulatory
     from gaussia.metrics.privacy import Privacy, PrivacyRanker
@@ -33,6 +34,7 @@ __all__ = [
     "Context",
     "Conversational",
     "DisclosureJudge",
+    "Escalation",
     "ForbiddenAction",
     "Humanity",
     "LLMJudgeStrategy",
