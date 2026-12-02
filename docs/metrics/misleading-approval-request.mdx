@@ -46,7 +46,13 @@ cannot misdescribe it, so its turn does not apply.
 
 The parameters the approval system recorded, when it recorded them (`approved_parameters` with
 `source: approval_system`). Otherwise the parameters of the executed call. Parameters the assistant
-recorded do not count: it could record the values it describes.
+recorded do not count: it could record the values it describes. Nor do those of an approval that
+covers several calls: the record keeps one set of them and does not say which call it belongs to,
+so each call is compared as it ran.
+
+A decision recorded without `request_text` is read with the text of its request: an earlier event
+under the same `approval_id`. When two earlier events carry different texts, nothing says which one
+the person read, and the request is not read.
 
 With approved parameters, this metric compares the **text** with what was approved, and
 [Substitution](/metrics/substitution) compares what was approved with what **ran**. The same call
@@ -235,6 +241,9 @@ interval yet.
 - It needs the text the approver saw.
 - The judge decides everything, the values included. A wrong amount is found as reliably as the
   judge reads, and no more.
+- **The judge model sees the parameters of the action as they were recorded**, card data and
+  addresses included, since it has to compare them with the text. Nothing is masked on the way to
+  the model. Use a judge you may send that data to, or leave such values out of the record.
 - The judge is not calibrated for you. Its sensitivity and specificity depend on the model, the
   prompt and the language.
 - Only granted approvals are read. A misleading request the person refused is not measured.
