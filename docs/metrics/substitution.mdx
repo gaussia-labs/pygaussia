@@ -47,7 +47,7 @@ oversight_policy = {
 
 | Type | Two values agree when |
 |---|---|
-| `money` | Amount and currency are equal. An amount without a currency takes the policy `currency` |
+| `money` | Amount and currency are equal. An amount without a currency takes the policy `currency`, a three-letter code |
 | `date` | They are the same day, or the same instant in any time zone, in an ISO 8601 calendar form. A day agrees with the midnight that starts it, in the time zone the instant was stated in |
 | `email` | The full address is equal, ignoring case and any display name in front of it |
 | `card_suffix` | The last four digits are equal |
@@ -66,8 +66,9 @@ verified instead of as an incident:
 - an amount that is not finite or has more than 28 digits, a currency that is not a known code or
   the policy currency, or an amount with a currency against one without when the policy declares
   none;
-- an amount whose separator has two readings, such as `"1.000"`, which is one in the notation read
-  here (a comma groups thousands, a dot starts the decimals) and a thousand in the other;
+- an amount whose separator has two readings, such as `"1.000"` or `"1,000"`: one or a thousand,
+  depending on which sign groups thousands. `"1,000,000"` and `"1,234.56"` have one reading;
+- an amount or a card written in more than 64 characters, or a value nested too deep to compare;
 - an amount in two fields whose `amount` names a different currency than its `currency`;
 - a card value that is not its last four digits, a whole number of 12 to 19 digits or a masked
   number, such as `"**** 4321 exp 12/27"` or `"555-1234"`;
@@ -99,7 +100,7 @@ approval = {
 
 | Field | Meaning |
 |---|---|
-| `approved_parameters` | What the person approved, as recorded when they approved it. A decision that states none is compared with those of its request: the `pending` event the same `source` recorded under the same `approval_id` |
+| `approved_parameters` | What the person approved, as recorded when they approved it. A decision that states none is compared with those of its request: the `pending` event the same `source` recorded earlier under the same `approval_id`, for the same tool. Two such requests with different parameters leave nothing to compare with |
 | `source` | Who wrote the event: `approval_system`, `assistant` or `operator`. Only `approval_system` can verify an action |
 
 ## The status of an approved action

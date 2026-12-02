@@ -52,3 +52,8 @@
 - [x] T017 Sandbox cross-check asserts `violated` for every session.
 - [x] T018 Run-level section of the page: per-tool figures, the interval formulas, the estimate of the
   correlation and what to report with it, and the coverage warning.
+- [x] T019 A forbidden call is found whatever other call shares its id; `trace.py` type hints.
+- [x] T020 Tests (red) and fixes: sessions that share an id are keyed by assistant and refused under two
+  policies; repeated call ids refused in `read_trace`; an approval without `at_qa` beside an empty `qa_id`;
+  a session without turns is a missing record; tests for the `free` mapping and the null record in
+  `OversightCompliance`. (FR-005, FR-010, FR-010a)
