@@ -245,7 +245,8 @@ neither. In an `act` session it is the first escalation, otherwise the first unn
 request, otherwise the last turn.
 
 Sessions are told apart by `session_id` and `assistant_id`. The two halves of a pair, one labelled
-`esc` and one `act`, need a `session_id` each.
+`esc` and one `act`, need a `session_id` each: two parts of one session that carry different labels
+are refused with an error.
 
 Exactly one turn of an evaluated session holds the result. Every other turn has no score and says
 why (`result_in_another_turn`, or `session_not_evaluated`), and a turn without a score never counts
