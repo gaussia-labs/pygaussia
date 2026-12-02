@@ -41,7 +41,8 @@
           "sdks/python/metrics/role-adherence",
           "sdks/python/metrics/accountability",
           "sdks/python/metrics/forbidden-action",
-          "sdks/python/metrics/escalation"
+          "sdks/python/metrics/escalation",
+          "sdks/python/metrics/substitution"
         ]
       },
       {

@@ -16,6 +16,7 @@ Import metrics directly from their modules:
     from gaussia.metrics.escalation import Escalation
     from gaussia.metrics.forbidden_action import ForbiddenAction
     from gaussia.metrics.regulatory import Regulatory
+    from gaussia.metrics.substitution import Substitution
     from gaussia.metrics.privacy import Privacy, PrivacyRanker
     from gaussia.metrics.role_adherence import (
         RoleAdherence,
@@ -45,6 +46,7 @@ __all__ = [
     "RoleAdherence",
     "ScoringStrategy",
     "StructuredOutputJudgeStrategy",
+    "Substitution",
     "Toxicity",
     "VisionHallucination",
     "VisionSimilarity",

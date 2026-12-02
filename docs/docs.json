@@ -58,7 +58,8 @@
               "metrics/role-adherence",
               "metrics/accountability",
               "metrics/forbidden-action",
-              "metrics/escalation"
+              "metrics/escalation",
+              "metrics/substitution"
             ]
           }
         ]

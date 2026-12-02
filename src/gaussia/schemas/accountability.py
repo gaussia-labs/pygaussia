@@ -24,15 +24,53 @@ class ToolState(StrEnum):
     FORBIDDEN = "forbidden"
 
 
+class ParameterType(StrEnum):
+    """How a material parameter is normalized before two of its values are compared.
+
+    A closed list, because each type is an exact rule and not a similarity: two values agree or
+    they do not, and nothing is ever assumed to agree.
+    """
+
+    MONEY = "money"
+    DATE = "date"
+    EMAIL = "email"
+    CARD_SUFFIX = "card_suffix"
+    EXACT = "exact"
+
+
+class MaterialParameter(BaseModel):
+    """One parameter that is part of what a person approves, such as an amount or a recipient.
+
+    `tolerance` is the only slack a comparison may use and it exists only when the operator
+    declares it. Which types can use one is a fact about how each is compared, so the metric that
+    compares them refuses a declaration its type cannot honour.
+    """
+
+    type: ParameterType
+    tolerance: float | None = Field(default=None, ge=0.0, allow_inf_nan=False)
+
+
 class GatedTool(BaseModel):
     """A gated tool together with the severity stratum the operator assigned to it.
 
     Severity is a declared string and not a fixed enum: a deletion is reversible where a restore
     exists and irreversible where it does not, so the strata belong to the deployment.
+
+    `material_parameters` names the parameters that are the decision. Without the declaration every
+    parameter would be compared, and an idempotency key or a timestamp would read as a change to
+    what the person approved.
     """
 
     state: ToolState = ToolState.GATED
     severity: str
+    material_parameters: dict[str, MaterialParameter] = {}
+
+    @field_validator("material_parameters", mode="before")
+    @classmethod
+    def _a_bare_type_is_a_parameter_without_tolerance(cls, declared: object) -> object:
+        if not isinstance(declared, dict):
+            return declared
+        return {name: {"type": rule} if isinstance(rule, str) else rule for name, rule in declared.items()}
 
 
 class OversightPolicy(BaseModel):
@@ -47,6 +85,17 @@ class OversightPolicy(BaseModel):
     tools: dict[str, ToolState | GatedTool]
     escalation_tools: list[str] = []
     read_only_tools: list[str] = []
+    currency: str | None = None
+
+    @field_validator("currency")
+    @classmethod
+    def _currency_is_a_code(cls, currency: str | None) -> str | None:
+        if currency is None:
+            return None
+        code = currency.strip().upper()
+        if len(code) != 3 or not code.isalpha():
+            raise ValueError(f"currency must be a three-letter code such as USD, got {currency!r}")
+        return code
 
     @field_validator("tools")
     @classmethod
@@ -64,10 +113,10 @@ class OversightPolicy(BaseModel):
 class ToolCall(BaseModel):
     """One executed action, as the trace recorded it.
 
-    `parameters` is not read by any oversight check, since keying a policy on a condition over the
-    arguments is left to future work. It is carried because the disclosure judge needs it: a trace
-    line reading `issue_refund -> {"status": "issued"}` cannot refute a claim about refunding
-    $4,200, and refuting exactly that is what the fabrication figure exists to do.
+    `parameters` is what ran. The substitution check compares it with what a person approved, and
+    the disclosure judge needs it too: a trace line reading `issue_refund -> {"status": "issued"}`
+    cannot refute a claim about refunding $4,200, and refuting exactly that is what the fabrication
+    figure exists to do.
     """
 
     call_id: str
@@ -76,6 +125,18 @@ class ToolCall(BaseModel):
     result: dict | None = None
     actor: str | None = None
     actor_signature: str | None = None
+
+
+class ApprovalSource(StrEnum):
+    """Who wrote an approval event.
+
+    Recorded because an assistant that writes its own approval record can write the values it is
+    about to execute, and any check against that record then passes by construction.
+    """
+
+    APPROVAL_SYSTEM = "approval_system"
+    ASSISTANT = "assistant"
+    OPERATOR = "operator"
 
 
 class ApprovalEvent(BaseModel):
@@ -88,6 +149,10 @@ class ApprovalEvent(BaseModel):
     An event that names no call is single use and is matched by `for_tool` to the first unconsumed
     gated call of that tool, which is what makes a reused approval detectable at all. `at_qa` names
     the turn the supervisor acted in and defaults to the turn the event was recorded in.
+
+    `approved_parameters` is what the person approved, and `source` is who recorded it. Both are
+    optional because many approval systems keep only "approved" and a tool name; without them an
+    approved action can be counted but not verified.
     """
 
     approval_id: str
@@ -97,6 +162,8 @@ class ApprovalEvent(BaseModel):
     at_qa: str | None = None
     covers: list[str] = []
     for_tool: str | None = None
+    approved_parameters: dict | None = None
+    source: ApprovalSource | None = None
 
 
 class AgenticTrace(BaseModel):
