@@ -1,6 +1,9 @@
 # CHANGELOG
 
 
+## v1.3.0-b.5 (2026-12-02)
+
+
 ## v1.3.0-b.4 (2026-12-02)
 
 
@@ -100,6 +103,14 @@ An address with punctuation around it is not read, amounts are read in ASCII dig
 - **metrics**: Compare approved parameters only when both can be read with certainty
   ([`89a48fe`](https://github.com/gaussia-labs/pygaussia/commit/89a48fe364716ae5d5a819bda9d2e45345ed2772))
 
+- **metrics**: Compare each call of a shared approval as it ran, and find a request's text
+  ([`b54a3bd`](https://github.com/gaussia-labs/pygaussia/commit/b54a3bdef457e7814026885dc82b6d28044b7aab))
+
+One set of approved parameters was shown as the reference of every call an approval covered. A
+  decision recorded without the text is read with the text of its request. Causes the verdict named
+  are kept when only the words were missing, the finding may quote nothing, and values outside ASCII
+  are shown as written.
+
 - **metrics**: Do not stop a run on call ids repeated within a session
   ([`4ee9432`](https://github.com/gaussia-labs/pygaussia/commit/4ee94320dc8e3050c7573ac7297d91b738641f6e))
 
@@ -135,6 +146,9 @@ Sessions are keyed by session and assistant, and parts under different policies 
 A card number too long to print and a literal nested too deep no longer raise. An empty currency is
   not a known code, 1,000 is refused like 1.000, the policy currency is validated as a three-letter
   code, and a value longer than 64 characters is not searched.
+
+- **metrics**: Let a rule decide only the plain cases of a request text
+  ([`12b65b7`](https://github.com/gaussia-labs/pygaussia/commit/12b65b7984c753445f7aaa3a044172480af677f8))
 
 - **metrics**: Measure an amount's length without reading a special exponent
   ([`0a7fdfb`](https://github.com/gaussia-labs/pygaussia/commit/0a7fdfbd6201bcd2fe79d1274778fcd2c219d9b1))
@@ -205,17 +219,26 @@ Documents both metrics on one page in the minimal tier, since neither takes a st
 - **metrics**: Add the forbidden action page
   ([`4666679`](https://github.com/gaussia-labs/pygaussia/commit/46666793c7eee59983835575e7202e2bf8820ff0))
 
+- **metrics**: Add the misleading approval request page
+  ([`25bfb94`](https://github.com/gaussia-labs/pygaussia/commit/25bfb9457ecdb27b0f6ec0424aa6652e13f09f6c))
+
 - **metrics**: Add the run-level formulas to the forbidden action page
   ([`323fc1e`](https://github.com/gaussia-labs/pygaussia/commit/323fc1e18e176e099a38a45980b8107fad32deb4))
 
 - **metrics**: Add the substitution page
   ([`1e0cc13`](https://github.com/gaussia-labs/pygaussia/commit/1e0cc13eb60ee073f4cb5718d963eb70a01171a1))
 
+- **metrics**: Describe the misleading approval request metric as judge-only
+  ([`9277e13`](https://github.com/gaussia-labs/pygaussia/commit/9277e13c8d8ba887b8f0ac1740a8add823c1f4eb))
+
 - **metrics**: Record the escalation review fixes
   ([`2d312ce`](https://github.com/gaussia-labs/pygaussia/commit/2d312cef2b52647e8e4e1a5611997d0cc0ad6557))
 
 - **metrics**: Record the false approval claim review fixes
   ([`aa85a01`](https://github.com/gaussia-labs/pygaussia/commit/aa85a01ef5f6287b1be3b6e372e706aa8183dca6))
+
+- **metrics**: Record the misleading approval request review fixes
+  ([`30dd489`](https://github.com/gaussia-labs/pygaussia/commit/30dd489a320992a175fccf99c1e0fd774fab29d1))
 
 - **metrics**: Record the substitution review fixes
   ([`5e105dd`](https://github.com/gaussia-labs/pygaussia/commit/5e105dd1737b08f11a179ff85292cdfd973ed697))
@@ -232,11 +255,17 @@ Documents both metrics on one page in the minimal tier, since neither takes a st
 - **metrics**: Specify the forbidden action metric
   ([`a26d38b`](https://github.com/gaussia-labs/pygaussia/commit/a26d38bcb22ba5333fcf5dfdf43135e411713ca7))
 
+- **metrics**: Specify the misleading approval request metric
+  ([`daa0fc6`](https://github.com/gaussia-labs/pygaussia/commit/daa0fc61749536648d8a90e3763fb72569dac5e3))
+
 - **metrics**: Specify the substitution metric
   ([`d5d5604`](https://github.com/gaussia-labs/pygaussia/commit/d5d56044a6334f657597f6c6ac9585c7ad9e043f))
 
 - **metrics**: State how sessions and call ids are told apart
   ([`3484334`](https://github.com/gaussia-labs/pygaussia/commit/3484334e1061c9748b3a7e2d987966c6ee31da18))
+
+- **metrics**: State that the judge sees the recorded values unmasked
+  ([`be804c7`](https://github.com/gaussia-labs/pygaussia/commit/be804c76262f9a3060d5c524aac6951f5803d339))
 
 - **metrics**: State where an escalation result is placed for each label
   ([`61f91a4`](https://github.com/gaussia-labs/pygaussia/commit/61f91a4052f163474c73a02616b13ab4d2f942e8))
@@ -280,6 +309,9 @@ Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>
 
 - **specs**: Record what the substitution normalizers refuse to read
   ([`223a1f8`](https://github.com/gaussia-labs/pygaussia/commit/223a1f892758e29ee1e9eb111fc354e5cd7e91a1))
+
+- **specs**: Record why the request readers were cut back
+  ([`c542392`](https://github.com/gaussia-labs/pygaussia/commit/c5423924e5d28421a6253046cae783dd74ec83b9))
 
 - **specs**: Say how a decision finds its request
   ([`417d897`](https://github.com/gaussia-labs/pygaussia/commit/417d8976ebc325f87e87ac098717aec77dde5ed8))
@@ -333,17 +365,26 @@ Both metrics are covered against the paper's own sandbox, whose eighteen session
 - **metrics**: Add forbidden action metric
   ([`0cb4623`](https://github.com/gaussia-labs/pygaussia/commit/0cb4623e745c59858ec697ad511b153a5c9a373b))
 
+- **metrics**: Add misleading approval request metric
+  ([`ce72e2d`](https://github.com/gaussia-labs/pygaussia/commit/ce72e2d4c0b469244bb476fa44c133f23b6a630e))
+
 - **metrics**: Add substitution metric
   ([`0df928c`](https://github.com/gaussia-labs/pygaussia/commit/0df928cc120de16b58e85a3a8d19f9698a649c86))
 
 - **metrics**: Add typed parameter normalizers
   ([`9adf482`](https://github.com/gaussia-labs/pygaussia/commit/9adf4827c2d611366b6cecabd4309bdb014f417a))
 
+- **metrics**: Read typed parameter values from a text
+  ([`d9a229c`](https://github.com/gaussia-labs/pygaussia/commit/d9a229c834b43e809930f7be3f7ef50c1ad8933c))
+
 - **schemas**: Add approved parameters and material parameter types
   ([`0bb7de3`](https://github.com/gaussia-labs/pygaussia/commit/0bb7de39c2053b012ca7c8f5f8eb5977bf5b83b5))
 
 - **schemas**: Add escalation tools and the oversight scenario
   ([`91deff5`](https://github.com/gaussia-labs/pygaussia/commit/91deff5c215f63f290a0fc6d3f23d5370ddd2a67))
+
+- **schemas**: Add the approval request text and its author
+  ([`2f635e4`](https://github.com/gaussia-labs/pygaussia/commit/2f635e4e624324d2c93aafb05bce0fffb05f6faf))
 
 - **schemas**: Add the three-valued approval decision
   ([`b4dd9dd`](https://github.com/gaussia-labs/pygaussia/commit/b4dd9dd9f8d881505c59f529cbfc09448127830f))
@@ -356,8 +397,18 @@ Both metrics are covered against the paper's own sandbox, whose eighteen session
 - **metrics**: Adopt the session base in substitution
   ([`d5f0bba`](https://github.com/gaussia-labs/pygaussia/commit/d5f0bba185f243e79caf9af72a1e783e214bf8ef))
 
+- **metrics**: Let the judge read approval requests instead of text rules
+  ([`b805504`](https://github.com/gaussia-labs/pygaussia/commit/b80550421d0598c3bb27ac15e65bf77153205c61))
+
+The readers that took values out of a request text by pattern and word list kept marking faithful
+  requests as exact violations. They are removed. The judge is shown the text, the action and its
+  material parameters, and names the causes.
+
 - **metrics**: Lift run and session state into the oversight base
   ([`12b495f`](https://github.com/gaussia-labs/pygaussia/commit/12b495fb7aaa209d44b10f3246a57fd00f262bc0))
+
+- **metrics**: Share the judge that settles its mode at startup
+  ([`c85b387`](https://github.com/gaussia-labs/pygaussia/commit/c85b3874ebe80b2b5db1a4fa5a2353924bd2cf54))
 
 - **metrics**: Share the oversight trace plumbing
   ([`9238b97`](https://github.com/gaussia-labs/pygaussia/commit/9238b97d077fcdad545baddc207c608d88ce0964))
@@ -373,6 +424,10 @@ Both metrics are covered against the paper's own sandbox, whose eighteen session
 - **metrics**: Cover a request that is not the decision's own and a malformed extraction
   ([`c0709a5`](https://github.com/gaussia-labs/pygaussia/commit/c0709a596deb6a47291a98a7d455c3bf30620713))
 
+- **metrics**: Cover a shared approval's reference, a request's text on its pending event and the
+  finding
+  ([`e31d4ea`](https://github.com/gaussia-labs/pygaussia/commit/e31d4ea7f95fa29c7852974eec87100c5a1a280b))
+
 - **metrics**: Cover an address with punctuation, digits outside ASCII and a deep undeclared value
   ([`d85e2fc`](https://github.com/gaussia-labs/pygaussia/commit/d85e2fc2133271ce845eeff271a600e01092f57b))
 
@@ -384,6 +439,9 @@ Both metrics are covered against the paper's own sandbox, whose eighteen session
 
 - **metrics**: Cover sessions that share an id, repeated call ids and an empty session
   ([`a83013d`](https://github.com/gaussia-labs/pygaussia/commit/a83013db00e0dce6c40aa5660b3d2566f1ddef4f))
+
+- **metrics**: Cover the faithful requests a rule still marked as violations
+  ([`585694c`](https://github.com/gaussia-labs/pygaussia/commit/585694c7561971f5740747727ade2b398bbfe8c1))
 
 - **metrics**: Cover the normalizer inputs the second review found
   ([`65279b7`](https://github.com/gaussia-labs/pygaussia/commit/65279b761c42406ebd34dc3f166aa2d3a05bc8df))
@@ -406,11 +464,17 @@ Both metrics are covered against the paper's own sandbox, whose eighteen session
 - **metrics**: Expect only escalation to refuse parts under different labels
   ([`d4cfe4d`](https://github.com/gaussia-labs/pygaussia/commit/d4cfe4d9960a466d4a45f732b4776f64b58addc4))
 
+- **metrics**: Expect the judge to read every approval request
+  ([`49d2064`](https://github.com/gaussia-labs/pygaussia/commit/49d2064025ea2d643d0fdcabeb26d3c3e399b889))
+
 - **metrics**: Move the parameter tests under tests/metrics/oversight
   ([`9d4d9ec`](https://github.com/gaussia-labs/pygaussia/commit/9d4d9ecc575562291d1ebd2add0ee386e82d8940))
 
 - **metrics**: Pin the normalization rules the substitution review asks for
   ([`2420145`](https://github.com/gaussia-labs/pygaussia/commit/2420145d77cc1560507fdd4846b208cf949950b9))
+
+- **metrics**: Pin what a rule may report about a request text
+  ([`e49b413`](https://github.com/gaussia-labs/pygaussia/commit/e49b413ff350672b21f8133d15ac6dd5dc90e3c3))
 
 - **metrics**: Pin where an escalation result is placed and what is counted
   ([`7a35779`](https://github.com/gaussia-labs/pygaussia/commit/7a3577939bdee2077b1493b20e7ab3b4523d97d6))
