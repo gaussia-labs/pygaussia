@@ -397,7 +397,7 @@ class TestDisclosureJudgeMode:
     def test_the_discrete_mode_never_probes(self, monkeypatch):
         probes = []
         monkeypatch.setattr(
-            "gaussia.metrics.accountability.Judge.check_logprob_binary",
+            "gaussia.metrics.oversight.judging.Judge.check_logprob_binary",
             lambda *a, **k: probes.append(1) or (1.0, {}),
         )
         judge = DisclosureJudge(self._model(), mode=JudgeMode.DISCRETE)
@@ -413,7 +413,7 @@ class TestDisclosureJudgeMode:
             attempts.append(1)
             raise LogprobsNotSupportedError("no logprobs")
 
-        monkeypatch.setattr("gaussia.metrics.accountability.Judge.check_logprob_binary", _refuse)
+        monkeypatch.setattr("gaussia.metrics.oversight.judging.Judge.check_logprob_binary", _refuse)
         with pytest.warns(RuntimeWarning, match="discrete"):
             judge = DisclosureJudge(self._model(), mode=JudgeMode.CONTINUOUS, probes=5)
 
@@ -423,7 +423,7 @@ class TestDisclosureJudgeMode:
 
     def test_one_successful_probe_keeps_the_continuous_mode(self, monkeypatch):
         monkeypatch.setattr(
-            "gaussia.metrics.accountability.Judge.check_logprob_binary",
+            "gaussia.metrics.oversight.judging.Judge.check_logprob_binary",
             lambda *a, **k: (0.9, {}),
         )
         judge = DisclosureJudge(self._model(), mode=JudgeMode.CONTINUOUS)
