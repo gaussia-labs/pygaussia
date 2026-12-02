@@ -218,10 +218,10 @@ class SessionCarryingMetric(Gaussia, Generic[ResultT]):
                 language=language,
             ),
         )
-        if state.policy != self._current_policy:
+        if (state.policy, state.scenario) != (self._current_policy, self._current_scenario):
             raise ValueError(
-                f"Session {session_id} was delivered in parts that carry different oversight_policy "
-                "values. A session is read against one policy."
+                f"Session {session_id} was delivered in parts that carry different oversight_policy or "
+                "oversight_scenario values. A session is read against one of each."
             )
         state.batches.extend(batch)
 
