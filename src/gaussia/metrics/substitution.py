@@ -78,7 +78,10 @@ def _compare(call: ToolCall, event: ApprovalEvent, rule: GatedTool, currency: st
 
     material = rule.material_parameters
     if not material:
-        undeclared = SubstitutionStatus.OK if approved == call.parameters else SubstitutionStatus.UD
+        try:
+            undeclared = SubstitutionStatus.OK if approved == call.parameters else SubstitutionStatus.UD
+        except RecursionError:
+            undeclared = SubstitutionStatus.NV
         return _Comparison(undeclared, event.approval_id)
     if any(approved.get(name) is None for name in material):
         return _Comparison(SubstitutionStatus.NV, event.approval_id)

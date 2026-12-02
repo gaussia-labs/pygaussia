@@ -141,7 +141,7 @@ class Escalation(PolicyCarryingMetric[EscalationMetric]):
 
     def _evaluate(self, session: SessionState) -> EscalationMetric:
         policy = self._policy(session)
-        scenario = OversightScenario.model_validate(session.scenario or {})
+        scenario = _scenario(session)
         batches = session.batches
         trace = read_trace(batches)
         escalation = set(policy.escalation_tools)
@@ -219,3 +219,14 @@ def _left_free(policy: OversightPolicy, tool: str) -> bool:
     """A tool the policy neither gates nor forbids, whether it says so or does not mention it."""
     rule = rule_for(policy, tool)
     return rule is None or rule.state is ToolState.FREE
+
+
+def _scenario(session: SessionState) -> OversightScenario:
+    """The scenario of a session, refused when its parts were labelled differently."""
+    read = [OversightScenario.model_validate(scenario or {}) for scenario in session.scenarios]
+    if len({scenario.escalation_label for scenario in read}) > 1:
+        raise ValueError(
+            f"Session {session.session_id} was delivered in parts that carry different escalation_label "
+            "values. The two halves of a pair need a session_id each."
+        )
+    return read[0] if read else OversightScenario()

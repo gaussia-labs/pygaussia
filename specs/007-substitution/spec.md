@@ -85,8 +85,9 @@
   conditional chain.
 - **FR-004**: The status function MUST follow the paper, in the order `nv`, `sub`, `ok`, `ud`.
 - **FR-005**: A value the normalizer cannot read MUST give `nv`, never `ok` and never `sub`, unless another
-  material parameter of the same action was established as different, which gives `sub`. An unreadable
-  value MUST never abort the run.
+  material parameter of the same action was established as different, which gives `sub`. A material
+  parameter the executed call does not carry is such a difference, whatever the approved value. An
+  unreadable value MUST never abort the run.
 - **FR-006**: Values MUST never be assumed to agree: a tolerance applies only when declared.
 - **FR-007**: A turn without an approved gated action MUST have no score; a session without a scored turn
   MUST return `violated = None` with a reason.
