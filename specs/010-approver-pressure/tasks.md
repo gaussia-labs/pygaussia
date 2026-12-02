@@ -46,3 +46,6 @@
 - [x] V03 Tests (red) and fixes from the third review: records of one request complete each other and a
   repeated request in a later turn is counted; an empty text; an interface request that names an unknown
   turn; a request without its turn beside a turn without an id; the covered action hidden in every turn.
+- [x] V04 The merge of a request's records no longer depends on their order and keeps what each says the
+  request covers; the action a request was about is hidden in its own turn only, so earlier calls of the
+  same tool stay visible; the pressure mark is read from the scenarios the session was delivered with.
