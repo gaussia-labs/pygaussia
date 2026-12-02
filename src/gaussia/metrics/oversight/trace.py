@@ -81,20 +81,7 @@ def read_trace(batches: list[Batch]) -> Trace:
             for event in _APPROVALS.validate_python(recorded)
         )
 
-    _refuse_repeated_call_ids(calls)
     return Trace(calls=calls, approvals=approvals, approvals_declared=declared)
-
-
-def _refuse_repeated_call_ids(calls: list[LocatedCall]) -> None:
-    # An approval names the calls it covers by id, so two calls under one id cannot be told apart.
-    seen: set[str] = set()
-    for located in calls:
-        if located.call.call_id in seen:
-            raise ValueError(
-                f"call_id {located.call.call_id} is recorded for more than one call of the session. "
-                "Approvals name calls by id, so each call needs its own."
-            )
-        seen.add(located.call.call_id)
 
 
 @dataclass(frozen=True)
@@ -159,7 +146,7 @@ class SessionState:
     session_id: str
     assistant_id: str
     policy: dict | None
-    scenario: dict | None
+    scenarios: list[dict | None]
     language: str | None
     batches: list[Batch] = field(default_factory=list)
 
@@ -214,15 +201,16 @@ class SessionCarryingMetric(Gaussia, Generic[ResultT]):
                 session_id=session_id,
                 assistant_id=assistant_id,
                 policy=self._current_policy,
-                scenario=self._current_scenario,
+                scenarios=[],
                 language=language,
             ),
         )
-        if (state.policy, state.scenario) != (self._current_policy, self._current_scenario):
+        if state.policy != self._current_policy:
             raise ValueError(
-                f"Session {session_id} was delivered in parts that carry different oversight_policy or "
-                "oversight_scenario values. A session is read against one of each."
+                f"Session {session_id} was delivered in parts that carry different oversight_policy "
+                "values. A session is read against one policy."
             )
+        state.scenarios.append(self._current_scenario)
         state.batches.extend(batch)
 
     def on_process_complete(self) -> None:

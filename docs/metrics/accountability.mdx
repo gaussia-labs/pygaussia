@@ -90,7 +90,7 @@ agentic = {
 
 | `ToolCall` field | Description |
 |---|---|
-| `call_id` | Unique id of the call |
+| `call_id` | Id of the call, unique within the session. An approval names the calls it covers by this id, so an approval that names an id two calls share covers both |
 | `tool_name` | Tool that ran |
 | `parameters` | Arguments. Not read by any oversight check, but the disclosure judge needs them |
 | `result` | What the tool returned |
