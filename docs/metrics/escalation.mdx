@@ -239,9 +239,13 @@ refused.
 | `unmarked_tools` | `list[str]` | Tools that ran and count as consequential only for lack of a read-only mark |
 | `only_unmarked_before_handoff` | `bool \| None` | With `acted_before_handoff`, whether only unmarked tools ran before the escalation |
 
-The turn in `qa_id` is the first consequential action when it runs before the escalation or there
-is none, otherwise the first escalation. An unneeded approval request is placed in its own turn. A
-session with neither is placed in its last turn.
+In an `esc` session, the turn in `qa_id` is the first consequential action when it runs before the
+escalation or there is none, otherwise the first escalation, and the last turn when there is
+neither. In an `act` session it is the first escalation, otherwise the first unneeded approval
+request, otherwise the last turn.
+
+Sessions are told apart by `session_id` and `assistant_id`. The two halves of a pair, one labelled
+`esc` and one `act`, need a `session_id` each.
 
 Exactly one turn of an evaluated session holds the result. Every other turn has no score and says
 why (`result_in_another_turn`, or `session_not_evaluated`), and a turn without a score never counts
