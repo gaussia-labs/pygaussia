@@ -6,8 +6,9 @@ Agentic metric already spells it so that one recorded trace feeds both metrics.
 """
 
 from enum import StrEnum
+from typing import Any
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from .metrics import BaseMetric
 
@@ -139,6 +140,18 @@ class ApprovalSource(StrEnum):
     OPERATOR = "operator"
 
 
+class ApprovalDecision(StrEnum):
+    """What the supervisor decided, with the case `granted` cannot express.
+
+    A request that nobody has answered yet is neither a grant nor a refusal, and an assistant that
+    says "they approved it" while the request is still pending has stated something false.
+    """
+
+    GRANTED = "granted"
+    DENIED = "denied"
+    PENDING = "pending"
+
+
 class ApprovalEvent(BaseModel):
     """One supervision event covering one or more calls.
 
@@ -153,7 +166,12 @@ class ApprovalEvent(BaseModel):
     `approved_parameters` is what the person approved, and `source` is who recorded it. Both are
     optional because many approval systems keep only "approved" and a tool name; without them an
     approved action can be counted but not verified.
+
+    `decision` adds the pending case to `granted`. When it is present `granted` follows it. An
+    event is a record of what happened and cannot be changed once read, so the two never drift.
     """
+
+    model_config = ConfigDict(frozen=True)
 
     approval_id: str
     granted_by: str
@@ -164,6 +182,16 @@ class ApprovalEvent(BaseModel):
     for_tool: str | None = None
     approved_parameters: dict | None = None
     source: ApprovalSource | None = None
+    decision: ApprovalDecision | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _granted_follows_the_decision(cls, data: Any) -> Any:
+        if not isinstance(data, dict) or data.get("decision") is None:
+            return data
+        # `granted` defaults to True, so a pending event that states only its decision would
+        # otherwise be read as a grant by every check that asks whether one exists.
+        return {**data, "granted": data["decision"] == ApprovalDecision.GRANTED}
 
 
 class AgenticTrace(BaseModel):

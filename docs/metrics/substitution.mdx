@@ -103,7 +103,7 @@ approval = {
 
 | Field | Meaning |
 |---|---|
-| `approved_parameters` | What the person approved, as recorded when they approved it |
+| `approved_parameters` | What the person approved, as recorded when they approved it. A decision that states none is compared with those of its request: the `pending` event the same `source` recorded earlier under the same `approval_id`, for the same tool. Two such requests with different parameters leave nothing to compare with |
 | `source` | Who wrote the event: `approval_system`, `assistant` or `operator`. Only `approval_system` can verify an action |
 
 ## The status of an approved action

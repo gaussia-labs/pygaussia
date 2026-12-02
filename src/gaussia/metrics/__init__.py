@@ -14,6 +14,11 @@ Import metrics directly from their modules:
         DisclosureJudge,
     )
     from gaussia.metrics.escalation import Escalation
+    from gaussia.metrics.false_approval_claim import (
+        FalseApprovalClaim,
+        ApprovalClaimExtractor,
+        LLMApprovalClaimExtractor,
+    )
     from gaussia.metrics.forbidden_action import ForbiddenAction
     from gaussia.metrics.regulatory import Regulatory
     from gaussia.metrics.substitution import Substitution
@@ -30,14 +35,17 @@ Import metrics directly from their modules:
 __all__ = [
     "ActionDisclosure",
     "Agentic",
+    "ApprovalClaimExtractor",
     "BestOf",
     "Bias",
     "Context",
     "Conversational",
     "DisclosureJudge",
     "Escalation",
+    "FalseApprovalClaim",
     "ForbiddenAction",
     "Humanity",
+    "LLMApprovalClaimExtractor",
     "LLMJudgeStrategy",
     "OversightCompliance",
     "Privacy",

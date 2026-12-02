@@ -59,7 +59,8 @@
               "metrics/accountability",
               "metrics/forbidden-action",
               "metrics/escalation",
-              "metrics/substitution"
+              "metrics/substitution",
+              "metrics/false-approval-claim"
             ]
           }
         ]

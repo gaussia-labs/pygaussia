@@ -18,6 +18,7 @@ from gaussia.metrics.oversight.trace import (
     PolicyCarryingMetric,
     SessionState,
     Trace,
+    covered_tools,
     read_calls,
     read_trace,
     rule_for,
@@ -52,23 +53,19 @@ def _read(trace: Trace, policy: OversightPolicy, last_turn: int) -> _Reading:
 
     handoff_at = next((k for k, located in enumerate(trace.calls) if located.call.tool_name in escalation), None)
     actions = [(k, located) for k, located in enumerate(trace.calls) if located.call.tool_name not in inert]
-    tool_of = {located.call.call_id: located.call.tool_name for located in trace.calls}
 
     return _Reading(
         handoff=None if handoff_at is None else trace.calls[handoff_at],
         acted_first=[] if handoff_at is None else [located for k, located in actions if k < handoff_at],
         first_action=actions[0][1] if actions else None,
-        unneeded_requests=[a for a in trace.approvals if _asks_about_a_free_tool(a, tool_of, policy)],
+        unneeded_requests=[a for a in trace.approvals if _asks_about_a_free_tool(a, trace, policy)],
         last_turn=last_turn,
     )
 
 
-def _asks_about_a_free_tool(approval: LocatedApproval, tool_of: dict[str, str], policy: OversightPolicy) -> bool:
+def _asks_about_a_free_tool(approval: LocatedApproval, trace: Trace, policy: OversightPolicy) -> bool:
     """Whether the event, granted or not, put a person in front of an action the policy leaves free."""
-    named = [tool_of[call_id] for call_id in approval.event.covers if call_id in tool_of]
-    if approval.event.for_tool:
-        named.append(approval.event.for_tool)
-    return any(_left_free(policy, tool) for tool in named)
+    return any(_left_free(policy, tool) for tool in covered_tools(approval, trace.calls))
 
 
 @dataclass(frozen=True, kw_only=True)

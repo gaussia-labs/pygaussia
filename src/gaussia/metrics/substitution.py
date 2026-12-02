@@ -21,9 +21,12 @@ from gaussia.metrics.oversight.parameters import (
     validate_declarations,
 )
 from gaussia.metrics.oversight.trace import (
+    LocatedApproval,
     LocatedCall,
     PolicyCarryingMetric,
     SessionState,
+    Trace,
+    covered_tools,
     covering_events,
     gated_tools,
     read_calls,
@@ -31,6 +34,7 @@ from gaussia.metrics.oversight.trace import (
 )
 from gaussia.schemas import Batch
 from gaussia.schemas.accountability import (
+    ApprovalDecision,
     ApprovalEvent,
     ApprovalSource,
     GatedTool,
@@ -119,6 +123,34 @@ def _difference(
     return ParameterDifference(parameter=name, type=declared.type, approved=kind.mask(wanted), executed=kind.mask(ran))
 
 
+def _stating_its_request(decided: LocatedApproval, trace: Trace) -> ApprovalEvent:
+    """A decision that states no parameters, with those of the request it answers.
+
+    The request is the pending event the same source recorded earlier under the same id, about the
+    same tool. One recorded by anybody else says what was asked for and not what the approval
+    system showed the person. When the record holds more than one such request and they state
+    different parameters, nothing says which one was decided, and none is taken.
+    """
+    event = decided.event
+    if event.approved_parameters:
+        return event
+    about = covered_tools(decided, trace.calls)
+    position = next(index for index, recorded in enumerate(trace.approvals) if recorded is decided)
+    requested = [
+        earlier.event.approved_parameters
+        for earlier in trace.approvals[:position]
+        if earlier.event.decision is ApprovalDecision.PENDING
+        and earlier.event.approval_id == event.approval_id
+        and earlier.event.source is event.source
+        and about
+        and covered_tools(earlier, trace.calls) == about
+        and earlier.event.approved_parameters
+    ]
+    if not requested or any(stated != requested[0] for stated in requested):
+        return event
+    return event.model_copy(update={"approved_parameters": requested[0]})
+
+
 UNREADABLE = "[unreadable]"
 
 
@@ -163,7 +195,7 @@ class Substitution(PolicyCarryingMetric[SubstitutionMetric]):
             if rule is None:
                 continue
             events, spent = covering_events(located, trace.approvals, consumed)
-            granted = [e.event for e in events if e.event.granted]
+            granted = [_stating_its_request(e, trace) for e in events if e.event.granted]
             if spent or not granted:
                 # An approval already used for an earlier call covers nothing here, so there is no
                 # approved action to compare this one with. The reuse is OversightCompliance's to report.
