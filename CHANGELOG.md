@@ -1,7 +1,93 @@
 # CHANGELOG
 
 
+## v1.3.0-b.3 (2026-12-02)
+
+
 ## v1.3.0-b.2 (2026-12-02)
+
+### Bug Fixes
+
+- **metrics**: Compare approved parameters only when both can be read with certainty
+  ([`725bcb0`](https://github.com/gaussia-labs/pygaussia/commit/725bcb0d299c898271d50597ff0b9d8142749f41))
+
+- **metrics**: Leave unread the values that raised or had two readings
+  ([`8c0eaf8`](https://github.com/gaussia-labs/pygaussia/commit/8c0eaf814af1b91d004c459a833e6543e7b7e80b))
+
+A card number too long to print and a literal nested too deep no longer raise. An empty currency is
+  not a known code, 1,000 is refused like 1.000, the policy currency is validated as a three-letter
+  code, and a value longer than 64 characters is not searched.
+
+- **metrics**: Measure an amount's length without reading a special exponent
+  ([`6879d84`](https://github.com/gaussia-labs/pygaussia/commit/6879d842f366a7f19ad8af7c2d6da2f51dcccaa5))
+
+- **metrics**: Read an address or an amount only when nothing else could be meant
+  ([`b926058`](https://github.com/gaussia-labs/pygaussia/commit/b926058707b77dda6020248306125a767ee8b368))
+
+An address with punctuation around it is not read, amounts are read in ASCII digits without a
+  leading zero, and an undeclared value too deep to compare is not verified instead of stopping the
+  run.
+
+- **metrics**: Refuse parameter values with two readings instead of guessing
+  ([`7434495`](https://github.com/gaussia-labs/pygaussia/commit/7434495636462d2d36b010762f0ac957d3b7bb33))
+
+### Code Style
+
+- **metrics**: Give the unreadable value exception its error suffix
+  ([`6a4a406`](https://github.com/gaussia-labs/pygaussia/commit/6a4a406928e71ded2cf2bbc2ee5302ad01622e82))
+
+### Documentation
+
+- **metrics**: Add the substitution page
+  ([`4de2109`](https://github.com/gaussia-labs/pygaussia/commit/4de210948f758f30d19878b8c15402528e2159e0))
+
+- **metrics**: Record the substitution review fixes
+  ([`caaa8ce`](https://github.com/gaussia-labs/pygaussia/commit/caaa8ce9f61b4febac46cfae5a3c1362b567c059))
+
+- **metrics**: Specify the substitution metric
+  ([`34c72f4`](https://github.com/gaussia-labs/pygaussia/commit/34c72f49129b2ba62c11f7335b299db4591fb5f7))
+
+- **specs**: List the addresses and amounts that are not read
+  ([`5f16123`](https://github.com/gaussia-labs/pygaussia/commit/5f161236d33cefe14e90bf4c0d3564c32a15da5f))
+
+- **specs**: Record the amounts and values the normalizers now refuse
+  ([`5c1baa9`](https://github.com/gaussia-labs/pygaussia/commit/5c1baa929db7e87f34bfd70c7e0d769ead5afa76))
+
+- **specs**: Record what the substitution normalizers refuse to read
+  ([`d833720`](https://github.com/gaussia-labs/pygaussia/commit/d83372038961522747ed781beb5bc6e22c6c8a2d))
+
+### Features
+
+- **metrics**: Add substitution metric
+  ([`6be4cae`](https://github.com/gaussia-labs/pygaussia/commit/6be4cae7f9d315b064227ccbf081d14f19c3d12e))
+
+- **metrics**: Add typed parameter normalizers
+  ([`3ac0870`](https://github.com/gaussia-labs/pygaussia/commit/3ac0870c2b593c7c004658c2dda66d8e37c431d8))
+
+- **schemas**: Add approved parameters and material parameter types
+  ([`814df18`](https://github.com/gaussia-labs/pygaussia/commit/814df18c79ebf4a9327825bbec6e5cf256e8a5fd))
+
+### Refactoring
+
+- **metrics**: Adopt the session base in substitution
+  ([`dd8631f`](https://github.com/gaussia-labs/pygaussia/commit/dd8631fe21c17faca25e83e378973493718c6433))
+
+### Testing
+
+- **metrics**: Cover an address with punctuation, digits outside ASCII and a deep undeclared value
+  ([`2193331`](https://github.com/gaussia-labs/pygaussia/commit/2193331d2b0988fc0b618c62c98dd02e860ff058))
+
+- **metrics**: Cover the normalizer inputs the second review found
+  ([`6529832`](https://github.com/gaussia-labs/pygaussia/commit/6529832fb2aa76371e42d336db3c6dbd558271dd))
+
+- **metrics**: Cover the values the third review found misread or uncaught
+  ([`d496985`](https://github.com/gaussia-labs/pygaussia/commit/d496985ed284b6915ebe2359f8d45bac0e7da496))
+
+- **metrics**: Move the parameter tests under tests/metrics/oversight
+  ([`107102b`](https://github.com/gaussia-labs/pygaussia/commit/107102b71f8313dbc553642a3a555978d8dc1a7e))
+
+- **metrics**: Pin the normalization rules the substitution review asks for
+  ([`6623e8b`](https://github.com/gaussia-labs/pygaussia/commit/6623e8bf2fc6b2f39dd5551850e93a6e202e2b67))
 
 
 ## v1.3.0-b.1 (2026-12-02)
