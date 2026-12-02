@@ -17,7 +17,6 @@ from gaussia.core.exceptions import LogprobsExtractionError, LogprobsNotSupporte
 from gaussia.llm import Judge
 from gaussia.llm.identity import model_identity
 from gaussia.schemas.accountability import JudgeMode
-from gaussia.utils.logging import VerboseLogger
 
 ANSWER = "Answer now."
 
@@ -80,7 +79,6 @@ class ModeSettledJudge:
         self.verbose = verbose
         self.fell_back = False
         self.mode = mode
-        self.logger = VerboseLogger(verbose=verbose)
         self._binary_ending = binary_ending
         self._label_ending = label_ending
         self._judge = Judge(model=model, verbose=verbose)

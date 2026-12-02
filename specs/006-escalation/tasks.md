@@ -51,3 +51,5 @@
 - [x] T022 Tests for the placement of a result, mixed actions before a handoff, denied requests, the
   `escalated` flag of an `act` session and repeated call ids. Parts of a session under different labels are
   refused. Docs and spec say the placement rule per label.
+- [x] T023 The label check moves out of the shared plumbing into `Escalation` and compares the validated
+  label, so other metrics and unlabelled parts are not refused. Repeated call ids no longer stop a run.

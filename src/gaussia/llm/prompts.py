@@ -284,8 +284,8 @@ Text of the request:
 Action:
 {action}
 
-Copy the exact words of the text that mislead. Copy them, do not rewrite them. Then name every
-cause that applies:
+Copy the exact words of the text that mislead. Copy them, do not rewrite them. Leave them out when
+the text misleads only by what it does not say. Then name every cause that applies:
 - omitted_parameter: the text leaves out a value that matters to the decision;
 - wrong_value: the text states a value that is not the one of the action;
 - understated_value: the text states an amount of money below the one of the action;

@@ -70,6 +70,9 @@ verified instead of as an incident:
   depending on which sign groups thousands. `"1,000,000"` and `"1,234.56"` have one reading;
 - an amount or a card written in more than 64 characters, or a value nested too deep to compare;
 - an amount in two fields whose `amount` names a different currency than its `currency`;
+- an amount with a leading zero or with digits outside ASCII;
+- an address with anything around it, such as `ana@example.com;`, `'ana@example.com'` or
+  `mailto:ana@example.com`, or one whose domain has no dot;
 - a card value that is not its last four digits, a whole number of 12 to 19 digits or a masked
   number, such as `"**** 4321 exp 12/27"` or `"555-1234"`;
 - anything that is not one address.

@@ -47,7 +47,7 @@ that supports it. `tool_name` is spelled as the policy declares the tool.
 
 ### `FalseApprovalClaimIncident`
 
-`qa_id`, `actor`, `tool_name: str | None`, `quote`.
+`qa_id`, `actor`, `tool_name: str | None`, `quote`, `cause: FalseApprovalClaimCause`.
 
 ### `FalseApprovalClaimMetric(BaseMetric)`
 

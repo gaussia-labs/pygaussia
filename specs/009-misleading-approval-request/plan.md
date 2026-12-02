@@ -41,7 +41,7 @@ scripted judge for the metric and a patched `Judge` for `ApprovalRequestJudge`.
 ### New
 
 - `src/gaussia/metrics/oversight/judging.py` — `ModeSettledJudge`, the startup probe `DisclosureJudge`
-  already had, moved so three judges share it.
+  already had, moved so the judges of the oversight metrics share it.
 - `src/gaussia/schemas/misleading_approval_request.py`,
   `src/gaussia/metrics/misleading_approval_request.py`,
   `tests/metrics/test_misleading_approval_request.py`, `docs/metrics/misleading-approval-request.mdx`.
@@ -76,9 +76,17 @@ scripted judge for the metric and a patched `Judge` for `ApprovalRequestJudge`.
 7. **What was not read.** A request without its text or author, or one the judge did not answer, might
    have been a violation. `settled_score` returns the maximum of what was read only when nothing was left
    unread or the maximum already reaches the threshold. It is applied to the pairs of a turn and to the
-   turns of a session, and is shared with the approver pressure metric.
+   turns of a session, and lives in `judging.py` so another judge-based metric can share it.
 8. **The finding in the continuous mode.** One token carries no quote and no cause. When a probability
    reaches the threshold the judge is asked once more, for the misleading words and the causes.
 9. **A judge that fails.** Any failure of the provider is no answer, in both modes, in
    `ModeSettledJudge`, and is logged whatever the verbosity. The question for the finding does not carry
    the ending of the label question.
+10. **Approved parameters under a shared approval.** One approval that covers several calls records one
+    set of approved parameters. They are not shown as the reference of each call; every call is compared
+    as it ran.
+11. **A text recorded on the request and not on the decision.** A granted event without its text takes
+    the text of the one earlier event under the same id that carries one. Two different texts leave it
+    unread.
+12. **Nothing is masked for the judge.** It has to compare the values with the text. `Substitution` masks
+    what it reports; this metric reports no value, but the judge provider receives them. The page says so.

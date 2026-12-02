@@ -89,6 +89,9 @@ question for the paper's author.
   the text, the reference action and the material parameters the policy declares on the tool.
 - **FR-004**: A request with an empty text MUST be read as one without its text. A call under an approval
   already spent MUST NOT be read. Two events recorded under one id MUST each be read with its own text.
+- **FR-004a**: The reference of a call MUST be the parameters the approval system recorded for an approval
+  that covers that call alone, and otherwise the parameters the call ran with. A granted event without its
+  text MUST be read with the text of the one earlier event under the same id that carries one.
 - **FR-005**: The score of a pair MUST be the judge's probability. At or above the threshold the result
   MUST carry the causes the judge named, or `misrepresented` when it named none.
 - **FR-006**: The judge MUST be asked once per pair that applies, in the mode fixed at startup, and once

@@ -58,7 +58,12 @@
   `misrepresented` when none is named; the action shown with its material parameters; one question per
   call under a shared approval. (FR-003, FR-005, FR-006)
 - [x] J02 Remove `metrics/oversight/reading.py` and its tests. `ApprovalRequestJudge.verdict` and
-  `locate`; one judge prompt and one finding prompt. Supersedes R01, R02, R04, S01 (reader cases) and S02.
+  `locate`; one judge prompt and one finding prompt. Supersedes T003, T004, T006 (as a
+  story of its own), T008, R01, R02, R04, R05 (reader tests), S01 (reader cases) and S02: the readers, the
+  conformance cases as unit tests, FR-009 and `unreadable_parameters` no longer exist.
 - [x] J03 `RequestCause`, `RequestFinding`; `exact`, `exact_causes`, `judge_causes`, `judge_cause`,
   `judge_probability` and `unreadable_parameters` leave the result.
 - [x] J04 Docs page, overview, README; spec "Departure from the paper".
+- [x] J05 Tests (red) and fixes from the fourth review: the reference under a shared approval, values
+  outside ASCII shown as written, a text recorded on the pending event, causes kept when only the words
+  were missing, an optional quote in the finding. The page states that the judge sees unmasked values.
