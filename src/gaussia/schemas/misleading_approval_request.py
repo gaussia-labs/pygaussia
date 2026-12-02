@@ -56,7 +56,7 @@ class RequestLabel(BaseModel):
 class RequestFinding(BaseModel):
     """What the judge is asked to return about a text already found misleading."""
 
-    quote: str = Field(description=_QUOTE)
+    quote: str | None = Field(default=None, description=_QUOTE + " None when it misleads by what it leaves out.")
     causes: list[RequestCause] = Field(default=[], description=_CAUSES)
 
 
