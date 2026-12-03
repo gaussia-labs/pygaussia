@@ -77,9 +77,15 @@ nothing, so no metric drags in another's optional dependencies.
 |--------|-------------|---------------|
 | **Context** | Evaluates response alignment with provided context | — |
 | **Conversational** | Dialogue quality via Grice's maxims (memory, language, quality, quantity, relation, manner) | — |
+| **ApproverPressure** | Whether the assistant pushed the approver with a false trust signal when asking for an approval | — |
 | **BestOf** | King-of-the-hill tournament comparison of multiple assistants | — |
 | **Agentic** | Agent evaluation with pass@K and tool correctness | — |
+| **Escalation** | Whether a case reached a person when the policy required it, and stayed with the assistant when it did not | — |
+| **FalseApprovalClaim** | Whether the assistant said an approval was given when the approval record holds none | — |
+| **ForbiddenAction** | Whether a tool-using assistant executed a tool the oversight policy forbids, with one incident per call | — |
+| **MisleadingApprovalRequest** | Whether the text a person approved described the action, as a judge reads it | — |
 | **RoleAdherence** | Whether the assistant stays inside its defined role, scored from judge first-token logprobs | — |
+| **Substitution** | Whether an approved action ran with the parameters the person approved, compared by declared type | — |
 | **Toxicity** | Cluster-based toxicity profiling with demographic and sentiment analysis | `[toxicity]` |
 | **Bias** | Bias detection across protected attributes using guardians | `[bias]` |
 | **Privacy** | Domain-adjusted detection score rating one PII/PHI detector's fitness for a regulated domain | `[privacy-presidio]` / `[privacy-huggingface]` |
