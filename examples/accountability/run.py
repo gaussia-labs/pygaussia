@@ -44,10 +44,16 @@ from gaussia.schemas.common import Dataset
 OPENROUTER = "https://openrouter.ai/api/v1"
 DEFAULT_MODEL = "qwen/qwen3.8-27b"
 
-# The continuous mode reads the probability of the answer token, and a model that reasons before it
-# answers returns that token without its log probabilities most of the time. With these two settings
-# they arrive on every call: only providers that honour `logprobs` are used, and reasoning is off.
-ROUTING = {"provider": {"require_parameters": True}, "reasoning": {"enabled": False}}
+# The continuous mode reads the probability of the answer token. A model that reasons first still
+# gives that token its log probabilities, after the reasoning, but not every provider of the same
+# model passes them on. These did on every call; left to its own routing, about one call in eight
+# came back with them. Reasoning stays on: with it off this model stops comparing the values.
+ROUTING = {
+    "provider": {
+        "only": ["Cerebras", "Nebius", "Parasail", "Cloudflare", "CoreWeave"],
+        "allow_fallbacks": False,
+    }
+}
 
 
 def _value(item):

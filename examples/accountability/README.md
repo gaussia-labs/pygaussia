@@ -40,10 +40,15 @@ not to be compared or averaged.
 Any model OpenRouter serves, with `--model` or `GAUSSIA_JUDGE_MODEL`. The default is
 `qwen/qwen3.8-27b`, an open-weights model.
 
-The continuous mode reads the probability of the answer token. A model that reasons before it
-answers returns that token without its log probabilities on most calls, so `run.py` turns reasoning
-off and asks OpenRouter to route only to providers that honour `logprobs`. Without those two
-settings the same model answered with log probabilities about once in eight calls.
+The continuous mode reads the probability of the answer token. A model that reasons first still
+gives that token its log probabilities, after the reasoning, but not every provider of the same
+model passes them on: left to OpenRouter's own routing, about one call in eight came back with
+them. `run.py` therefore names the providers that did on every call. Change `ROUTING` when you
+change the model.
+
+Reasoning stays on. With it off this model stopped comparing values: a request for 90 USD against
+an action of 900 scored 0.05. With it on, the answer token comes after the model has made up its
+mind, so the probabilities sit at 0 or 1 and say little more than the discrete mode does.
 
 ## The sessions
 
